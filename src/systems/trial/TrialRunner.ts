@@ -1,6 +1,6 @@
 import type { GestureEvent } from '../../input/gestures/types';
 import type { BlockPosition, GamePhase, StimulusDef, TaskType, TrialLogRow } from './types';
-import { congruencyOf, targetStatusOf } from './types';
+import { congruencyOf, targetStatusOf, PHASE_TO_BLOCK_ID } from './types';
 import type { IStimulusProvider } from './providers';
 import type { TrialLogger } from './TrialLogger';
 import { STIMULUS_INTERVAL_MS, TRIALS_PER_PHASE } from '../../config/sessionConfig';
@@ -25,9 +25,9 @@ export interface TrialRunnerCallbacks {
 
 function blockPositionOf(trialIndex: number): BlockPosition {
     const third = TRIALS_PER_PHASE / 3;
-    if (trialIndex < Math.floor(third)) return 'EARLY';
-    if (trialIndex < Math.floor(2 * third)) return 'MID';
-    return 'LATE';
+    if (trialIndex < Math.floor(third)) return 'early';
+    if (trialIndex < Math.floor(2 * third)) return 'middle';
+    return 'late';
 }
 
 /**
@@ -109,6 +109,7 @@ export class TrialRunner {
         if (!this.window || !this.stimulus) return;
         const result = this.window.close();
         const s = this.stimulus;
+        const onsetAbsMs = this.meta.phaseStartElapsedMs + this.trialIndex * STIMULUS_INTERVAL_MS;
 
         const row: TrialLogRow = {
             participantId: this.meta.participantId,
@@ -116,6 +117,7 @@ export class TrialRunner {
             gameId: this.meta.gameId,
             taskType: this.meta.taskType,
             phase: this.meta.phase,
+            blockId: PHASE_TO_BLOCK_ID[this.meta.phase],
             blockPosition: blockPositionOf(this.trialIndex),
             difficultyLevel: this.meta.level,
             trialIndex: this.trialIndex,
@@ -126,7 +128,8 @@ export class TrialRunner {
             actualResponse: result.actualResponse,
             responseType: result.responseType,
             responseCount: result.responseCount,
-            stimulusOnsetMs: this.meta.phaseStartElapsedMs + this.trialIndex * STIMULUS_INTERVAL_MS,
+            stimulusOnsetMs: onsetAbsMs,
+            responseTimestampMs: result.reactionTimeMs !== null ? onsetAbsMs + result.reactionTimeMs : null,
             reactionTimeMs: result.reactionTimeMs,
         };
 

@@ -24,10 +24,13 @@ export interface LevelStimulusConfig {
 }
 
 export interface GameConfigV2 {
-    gameId: string;
+    /** 개발팀용 명세 game_id: selective | inhibition | interference */
+    gameId: TaskType;
     title: string;
-    taskType: TaskType;
+    subtitle: string;
     basePose: 'hands_up_loose' | 'hands_chest';
+    /** 이 게임에서 사용하는 액션 제스처 안내 문구 */
+    gestureGuide: string;
     /** index = level (0~3) */
     levels: LevelStimulusConfig[];
 }

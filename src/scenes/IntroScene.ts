@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCENES, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
+import { sessionStore } from '../game/SessionStore';
 
 // Figma "1_0 Main title" 스펙 기준 좌표 (assets/1_0 Main title/Code.md)
 const TITLE_X = 960;        // left 192 + 1536/2
@@ -46,6 +47,7 @@ export default class IntroScene extends Phaser.Scene {
     }
 
     private startGame(): void {
+        sessionStore.startNewSession(); // 새 참가자 세션 시작
         this.cameras.main.fadeOut(300, 0, 0, 0);
         this.cameras.main.once('camerafadeoutcomplete', () => {
             this.scene.start(SCENES.GAME_SELECT);

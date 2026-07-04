@@ -1,0 +1,113 @@
+import Phaser from 'phaser';
+import { BaseRenderer } from './IGameRenderer';
+import type { StimulusDef, TrialLogRow } from '../trial/types';
+import { GAME_WIDTH, GAME_HEIGHT, LAYER_DEPTH } from '../../game/constants';
+
+/**
+ * 게임1(장난치기)/게임2(햇살 명당) 공용 단일 자극 렌더러.
+ * 중앙에 자극 카드 하나를 제시한다. 실제 아트(assetKey 텍스처)가 로드되어 있으면
+ * 이미지를, 없으면 placeholder(색상 도형+라벨)를 그린다.
+ *
+ * 자극 크기·명도·대비는 전 레벨 동일 (stimulusSize는 config에서 고정),
+ * 배경만 레벨에 따라 바뀐다.
+ */
+export class SimpleStimulusRenderer extends BaseRenderer {
+    private bgRect!: Phaser.GameObjects.Rectangle;
+    private bgImage: Phaser.GameObjects.Image | null = null;
+    private stimulusObjs: Phaser.GameObjects.GameObject[] = [];
+    private stimulusY: number;
+    private bgColors: Record<string, number>;
+
+    constructor(scene: Phaser.Scene, config: any, opts?: { stimulusY?: number; bgColors?: Record<string, number> }) {
+        super(scene, config);
+        this.stimulusY = opts?.stimulusY ?? GAME_HEIGHT / 2;
+        this.bgColors = opts?.bgColors ?? {};
+    }
+
+    create(): void {
+        this.bgRect = this.keep(this.scene.add.rectangle(
+            GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x2b3a4a,
+        ).setDepth(LAYER_DEPTH.BACKGROUND));
+        this.setLevel(0);
+    }
+
+    setLevel(level: number): void {
+        const key = this.config.levels[level]?.visual.background ?? '';
+        if (this.scene.textures.exists(key)) {
+            if (!this.bgImage) {
+                this.bgImage = this.keep(this.scene.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, key)
+                    .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+                    .setDepth(LAYER_DEPTH.BACKGROUND + 1));
+            } else {
+                this.bgImage.setTexture(key).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
+            }
+        } else {
+            // placeholder 배경색 (레벨 분위기만 구분, 자극 대비 유지)
+            this.bgRect.setFillStyle(this.bgColors[key] ?? 0x2b3a4a);
+        }
+    }
+
+    showStimulus(stimulus: StimulusDef): void {
+        if (stimulus.kind !== 'SIMPLE') return;
+        this.clearStimulus();
+
+        const size = this.config.levels[0].visual.stimulusSize as number;
+        const cx = GAME_WIDTH / 2;
+        const cy = this.stimulusY;
+
+        if (this.scene.textures.exists(stimulus.assetKey)) {
+            const img = this.scene.add.image(cx, cy, stimulus.assetKey)
+                .setDisplaySize(size, size)
+                .setDepth(LAYER_DEPTH.GAME_OBJECT);
+            this.pop(img);
+            this.stimulusObjs.push(img);
+        } else {
+            // placeholder: 흰 카드 + 색상 도형 + 라벨
+            const card = this.scene.add.rectangle(cx, cy, size + 60, size + 60, 0xffffff, 0.92)
+                .setStrokeStyle(6, 0x333333)
+                .setDepth(LAYER_DEPTH.GAME_OBJECT);
+            const shape = this.scene.add.ellipse(cx, cy - 18, size * 0.62, size * 0.62, stimulus.placeholderColor ?? 0x888888)
+                .setDepth(LAYER_DEPTH.GAME_OBJECT + 1);
+            const label = this.scene.add.text(cx, cy + size * 0.34, stimulus.label, {
+                fontSize: '30px', color: '#222222', fontStyle: 'bold',
+            }).setOrigin(0.5).setDepth(LAYER_DEPTH.GAME_OBJECT + 1);
+            this.pop(card); this.pop(shape); this.pop(label);
+            this.stimulusObjs.push(card, shape, label);
+        }
+    }
+
+    showFeedback(row: TrialLogRow): void {
+        // 시행별 피드백은 0.3초 이내 최소한으로 (지침 4-6)
+        const good = row.responseType === 'correct' || row.responseType === 'no_response_correct';
+        const bad = row.responseType === 'false_alarm' || row.responseType === 'wrong_movement';
+        if (!good && !bad) return;
+
+        const ring = this.scene.add.ellipse(
+            GAME_WIDTH / 2, this.stimulusY,
+            120, 120, good ? 0x4ade80 : 0xef4444, 0.55,
+        ).setDepth(LAYER_DEPTH.FEEDBACK_EFFECT);
+        this.scene.tweens.add({
+            targets: ring, scale: 1.8, alpha: 0, duration: 280,
+            onComplete: () => ring.destroy(),
+        });
+    }
+
+    private pop(obj: Phaser.GameObjects.GameObject & { setScale?: (s: number) => any }): void {
+        (obj as any).setScale?.(0.8);
+        this.scene.tweens.add({ targets: obj, scale: 1, duration: 120, ease: 'Back.easeOut' });
+    }
+
+    private clearStimulus(): void {
+        for (const o of this.stimulusObjs) {
+            this.scene.tweens.killTweensOf(o);
+            o.destroy();
+        }
+        this.stimulusObjs = [];
+    }
+
+    destroy(): void {
+        this.clearStimulus();
+        this.bgImage = null;
+        super.destroy();
+    }
+}

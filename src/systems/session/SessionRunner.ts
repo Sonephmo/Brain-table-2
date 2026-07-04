@@ -127,7 +127,7 @@ export class SessionRunner {
                 participantId: this.ids.participantId,
                 sessionId: this.ids.sessionId,
                 gameId: this.config.gameId,
-                taskType: this.config.taskType,
+                taskType: this.config.gameId,
                 phase,
                 level,
                 phaseStartElapsedMs: index * PHASE_DURATION_MS,

@@ -4,14 +4,14 @@ import { ADAPTIVE_MIN_LEVEL, ADAPTIVE_MAX_LEVEL } from '../../config/sessionConf
 export type LevelDecision = 'UP' | 'MAINTAIN' | 'DOWN';
 
 /**
- * 지침 4-5 수행 기준 난이도 조절:
- * - 정반응률 ≥85% AND 오반응률 ≤10% → 상승
- * - 정반응률 70~85% → 유지
- * - 정반응률 <70% → 하향
+ * 개발팀용 명세 17. 난이도 조절 알고리즘:
  *
- * "오반응/누락/RT변동성 높으면 상향 보류하되 하향은 안 함" 요구는
- * 위 두 임계값 조합으로 자연히 만족된다 (70~84% 구간은 항상 MAINTAIN,
- * 정반응률 ≥85%여도 오반응률 >10%이면 UP이 아닌 MAINTAIN으로 떨어짐).
+ *   if CorrectRate >= 85 and FalseAlarmRate <= 10: Level Up
+ *   elif CorrectRate >= 70: Maintain
+ *   else: Level Down (min 1로 clamp)
+ *
+ *   추가 보정: MissRate >= 25 or FalseAlarmRate >= 20 or RT_CV >= 0.45 → 상향 보류(유지)
+ *   단, CorrectRate < 70이면 하향 가능
  */
 export class AdaptiveDifficultyController {
     private minLevel: number;
@@ -24,8 +24,15 @@ export class AdaptiveDifficultyController {
 
     evaluateBlock(stats: BlockStats): LevelDecision {
         if (stats.totalTrials === 0) return 'MAINTAIN';
-        if (stats.correctRate >= 0.85 && stats.commissionRate <= 0.10) return 'UP';
-        if (stats.correctRate < 0.70) return 'DOWN';
+
+        if (stats.correctRate < 70) return 'DOWN';
+
+        const unstable =
+            stats.missRate >= 25 ||
+            stats.falseAlarmRate >= 20 ||
+            (stats.rtCv !== null && stats.rtCv >= 0.45);
+
+        if (!unstable && stats.correctRate >= 85 && stats.falseAlarmRate <= 10) return 'UP';
         return 'MAINTAIN';
     }
 

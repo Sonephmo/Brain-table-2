@@ -1,39 +1,48 @@
 import type { BlockStats, GamePhase, TrialLogRow } from './types';
 
-function computeStats(rows: TrialLogRow[]): BlockStats {
+/** 개발팀용 명세 7. 공통 지표 계산식 — 비율은 0~100(%), 분모 0이면 0 */
+export function computeStats(rows: TrialLogRow[]): BlockStats {
     const total = rows.length;
     const count = (t: TrialLogRow['responseType']) => rows.filter(r => r.responseType === t).length;
 
-    const correct = count('CORRECT');
-    const omission = count('OMISSION');
-    const commission = count('COMMISSION');
-    const anticipatory = count('ANTICIPATORY');
-    const multiple = count('MULTIPLE');
+    const correct = count('correct');
+    const miss = count('miss');
+    const falseAlarm = count('false_alarm');
+    const wrongMovement = count('wrong_movement');
+    const anticipatory = count('anticipatory');
+    const multipleResponse = count('multiple_response');
+    const noResponseCorrect = count('no_response_correct');
 
-    // 정반응 RT만 사용 (CAT 정반응시간 평균/표준편차 기준)
+    const actionTrials = rows.filter(r => r.expectedResponse !== 'WITHHOLD').length;
+    const withholdTrials = total - actionTrials;
+    const totalResponses = rows.filter(r => r.actualResponse !== null).length;
+
+    // 정반응 RT만 사용, 정반응 3개 미만이면 RT 지표 계산하지 않음 (명세 7-7)
     const rts = rows
-        .filter(r => r.responseType === 'CORRECT' && r.reactionTimeMs !== null)
-        .map(r => r.reactionTimeMs!) ;
+        .filter(r => r.responseType === 'correct' && r.reactionTimeMs !== null)
+        .map(r => r.reactionTimeMs!);
 
-    let meanRtMs: number | null = null;
+    let rtMeanMs: number | null = null;
     let rtSdMs: number | null = null;
     let rtCv: number | null = null;
-    if (rts.length > 0) {
-        meanRtMs = rts.reduce((a, b) => a + b, 0) / rts.length;
-        const variance = rts.reduce((a, b) => a + (b - meanRtMs!) ** 2, 0) / rts.length;
+    if (rts.length >= 3) {
+        rtMeanMs = rts.reduce((a, b) => a + b, 0) / rts.length;
+        const variance = rts.reduce((a, b) => a + (b - rtMeanMs!) ** 2, 0) / rts.length;
         rtSdMs = Math.sqrt(variance);
-        rtCv = meanRtMs > 0 ? rtSdMs / meanRtMs : null;
+        rtCv = rtMeanMs > 0 ? rtSdMs / rtMeanMs : null;
     }
 
-    const rate = (n: number) => (total > 0 ? n / total : 0);
+    const pct = (n: number, d: number) => (d > 0 ? (n / d) * 100 : 0);
     return {
         totalTrials: total,
-        correct, omission, commission, anticipatory, multiple,
-        correctRate: rate(correct),
-        omissionRate: rate(omission),
-        commissionRate: rate(commission),
-        anticipatoryRate: rate(anticipatory),
-        meanRtMs, rtSdMs, rtCv,
+        actionTrials, withholdTrials,
+        correct, miss, falseAlarm, wrongMovement, anticipatory, multipleResponse, noResponseCorrect,
+        totalResponses,
+        correctRate: pct(correct, actionTrials),
+        missRate: pct(miss, actionTrials),
+        falseAlarmRate: pct(falseAlarm, withholdTrials),
+        anticipatoryRate: pct(anticipatory, totalResponses),
+        rtMeanMs, rtSdMs, rtCv,
     };
 }
 
@@ -49,7 +58,7 @@ export class TrialLogger {
         return computeStats(this.rows.filter(r => r.phase === phase));
     }
 
-    /** 지침 3-7 초반/후반 비교용 — 특정 구간의 위치별 통계 */
+    /** 지침 3-7 초반/후반 비교용 */
     getPositionStats(phase: GamePhase, position: TrialLogRow['blockPosition']): BlockStats {
         return computeStats(this.rows.filter(r => r.phase === phase && r.blockPosition === position));
     }

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
+import { gameRegistry } from '../config/gameRegistry';
+import { assertVisualConsistency } from '../config/types';
 
 export default class PreloadScene extends Phaser.Scene {
     constructor() {
@@ -19,8 +21,12 @@ export default class PreloadScene extends Phaser.Scene {
         for (let i = 1; i <= 7; i++) {
             this.load.image(`sp_cat_slp_${i}`, `assets/sprites/sp_cat_slp_${i}.png`);
         }
+        for (let i = 1; i <= 8; i++) {
+            this.load.image(`sp_cat_${i}`, `assets/sprites/sp_cat_${i}.png`);
+        }
 
-        // TODO(Phase 4-6): 게임별 자극/배경 에셋 로드
+        // 게임별 자극/배경 아트가 준비되면 여기서 assetKey(g1_*, g2_*, g3_*)로 로드 —
+        // 텍스처가 없으면 렌더러가 placeholder 도형으로 대체한다.
     }
 
     create(): void {
@@ -31,6 +37,18 @@ export default class PreloadScene extends Phaser.Scene {
             frameRate: 6,
             repeat: -1,
         });
+        // 일반 고양이 대기 애니메이션 (엔딩용)
+        this.anims.create({
+            key: 'cat_idle',
+            frames: Array.from({ length: 8 }, (_, i) => ({ key: `sp_cat_${i + 1}` })),
+            frameRate: 8,
+            repeat: -1,
+        });
+
+        // config 규칙 자동 검증: 자극 크기·명도·대비는 전 레벨 동일해야 함
+        for (const config of Object.values(gameRegistry)) {
+            assertVisualConsistency(config);
+        }
 
         this.scene.start(SCENES.INTRO);
     }
