@@ -1,0 +1,19 @@
+{
+    "name": "brain-table-v2",
+    "private": true,
+    "version": "0.1.0",
+    "description": "브레인테이블 v2 - 고양이 테마 인지훈련 게임",
+    "scripts": {
+        "dev": "vite --config vite/config.dev.mjs",
+        "build": "vite build --config vite/config.prod.mjs",
+        "preview": "vite preview --config vite/config.prod.mjs"
+    },
+    "devDependencies": {
+        "terser": "^5.28.1",
+        "typescript": "^5.3.3",
+        "vite": "^7.3.1"
+    },
+    "dependencies": {
+        "phaser": "^4.0.0-rc.6"
+    }
+}
