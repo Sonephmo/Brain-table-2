@@ -25,6 +25,12 @@ export default class PreloadScene extends Phaser.Scene {
             this.load.image(`sp_cat_${i}`, `assets/sprites/sp_cat_${i}.png`);
         }
 
+        // ── 게임 선택 화면 (씬1 기상 모션의 26번째 프레임에서 이어짐) ────────────
+        this.load.image('sp_cat_26', 'assets/sprites/sp_cat_26.png');
+        this.load.image('thumb_selective', 'assets/ui/thumb_selective.png');
+        this.load.image('thumb_inhibition', 'assets/ui/thumb_inhibition.png');
+        this.load.image('thumb_interference', 'assets/ui/thumb_interference.png');
+
         // 게임별 자극/배경 아트가 준비되면 여기서 assetKey(g1_*, g2_*, g3_*)로 로드 —
         // 텍스처가 없으면 렌더러가 placeholder 도형으로 대체한다.
     }
@@ -34,14 +40,14 @@ export default class PreloadScene extends Phaser.Scene {
         this.anims.create({
             key: 'cat_sleep',
             frames: Array.from({ length: 5 }, (_, i) => ({ key: `sp_cat_slp_${i + 1}` })),
-            frameRate: 6,
+            frameRate: 3,
             repeat: -1,
         });
         // 시작 버튼을 누르면 재생되는 기상 모션 (1~25프레임, 1회 재생)
         this.anims.create({
             key: 'cat_wake',
             frames: Array.from({ length: 25 }, (_, i) => ({ key: `sp_cat_${i + 1}` })),
-            frameRate: 15,
+            frameRate: 5,
             repeat: 0,
         });
         // 일반 고양이 대기 애니메이션 (엔딩용, 루프)
