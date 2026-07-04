@@ -18,10 +18,10 @@ export default class PreloadScene extends Phaser.Scene {
         this.load.image('main_bg', 'assets/ui/main_bg.png');
         this.load.image('title_braintable', 'assets/ui/title_braintable.png');
         this.load.image('button_start', 'assets/ui/button_start.png');
-        for (let i = 1; i <= 7; i++) {
+        for (let i = 1; i <= 5; i++) {
             this.load.image(`sp_cat_slp_${i}`, `assets/sprites/sp_cat_slp_${i}.png`);
         }
-        for (let i = 1; i <= 8; i++) {
+        for (let i = 1; i <= 25; i++) {
             this.load.image(`sp_cat_${i}`, `assets/sprites/sp_cat_${i}.png`);
         }
 
@@ -30,18 +30,25 @@ export default class PreloadScene extends Phaser.Scene {
     }
 
     create(): void {
-        // 잠자는 고양이 루프 애니메이션 (개별 이미지 7프레임)
+        // 잠자는 고양이 루프 애니메이션 (5프레임)
         this.anims.create({
             key: 'cat_sleep',
-            frames: Array.from({ length: 7 }, (_, i) => ({ key: `sp_cat_slp_${i + 1}` })),
+            frames: Array.from({ length: 5 }, (_, i) => ({ key: `sp_cat_slp_${i + 1}` })),
             frameRate: 6,
             repeat: -1,
         });
-        // 일반 고양이 대기 애니메이션 (엔딩용)
+        // 시작 버튼을 누르면 재생되는 기상 모션 (1~25프레임, 1회 재생)
+        this.anims.create({
+            key: 'cat_wake',
+            frames: Array.from({ length: 25 }, (_, i) => ({ key: `sp_cat_${i + 1}` })),
+            frameRate: 15,
+            repeat: 0,
+        });
+        // 일반 고양이 대기 애니메이션 (엔딩용, 루프)
         this.anims.create({
             key: 'cat_idle',
-            frames: Array.from({ length: 8 }, (_, i) => ({ key: `sp_cat_${i + 1}` })),
-            frameRate: 8,
+            frames: Array.from({ length: 25 }, (_, i) => ({ key: `sp_cat_${i + 1}` })),
+            frameRate: 10,
             repeat: -1,
         });
 

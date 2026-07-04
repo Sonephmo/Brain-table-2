@@ -30,7 +30,11 @@ export default class GameSelectScene extends Phaser.Scene {
             // 결과를 이미 봤다면 초기화 — ResultScene에서 처음으로 돌아올 때 처리됨
         }
 
-        this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1e2433);
+        // 메인화면과 동일한 배경 — Intro→GameSelect 전환 시 디졸브 없이 이어지도록
+        this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'main_bg')
+            .setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
+        this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.55);
+
         this.add.text(GAME_WIDTH / 2, 130, '오늘의 훈련을 골라보라냥', {
             fontSize: '52px', color: '#ffffff', fontStyle: 'bold',
         }).setOrigin(0.5);
@@ -51,8 +55,7 @@ export default class GameSelectScene extends Phaser.Scene {
         this.input.keyboard?.on('keydown-TWO', () => this.selectGame(GAME_ORDER[1]));
         this.input.keyboard?.on('keydown-THREE', () => this.selectGame(GAME_ORDER[2]));
         this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.INTRO));
-
-        this.cameras.main.fadeIn(300, 0, 0, 0);
+        // 디졸브 없이 즉시 표시 (fadeIn 사용 안 함)
     }
 
     private buildCard(gameId: TaskType, cx: number, index: number): void {

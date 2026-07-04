@@ -11,11 +11,16 @@ const CAT_X = 946;          // left 824 + 244/2
 const CAT_Y = 967;          // top 845 + 244/2
 
 export default class IntroScene extends Phaser.Scene {
+    private cat!: Phaser.GameObjects.Sprite;
+    private started = false;
+
     constructor() {
         super(SCENES.INTRO);
     }
 
     create(): void {
+        this.started = false;
+
         const bg = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'main_bg')
             .setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
         try {
@@ -27,7 +32,7 @@ export default class IntroScene extends Phaser.Scene {
 
         // 잠자는 고양이 (그림자 → 스프라이트 순서로 겹침)
         this.add.ellipse(CAT_X + 2, CAT_Y + 108, 200, 36, 0x000000, 0.25);
-        this.add.sprite(CAT_X, CAT_Y, 'sp_cat_slp_1').play('cat_sleep');
+        this.cat = this.add.sprite(CAT_X, CAT_Y, 'sp_cat_slp_1').play('cat_sleep');
 
         const startBtn = this.add.image(BUTTON_X, BUTTON_Y, 'button_start')
             .setInteractive({ useHandCursor: true });
@@ -47,10 +52,17 @@ export default class IntroScene extends Phaser.Scene {
     }
 
     private startGame(): void {
+        if (this.started) return;
+        this.started = true;
+
+        // 고양이가 깨어나는 모션(1~25프레임)을 한 번 재생한 뒤 다음 화면으로 전환
+        this.cat.play('cat_wake');
+        this.cat.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => this.goToGameSelect());
+    }
+
+    private goToGameSelect(): void {
         sessionStore.startNewSession(); // 새 참가자 세션 시작
-        this.cameras.main.fadeOut(300, 0, 0, 0);
-        this.cameras.main.once('camerafadeoutcomplete', () => {
-            this.scene.start(SCENES.GAME_SELECT);
-        });
+        // 배경이 GameSelectScene과 동일해서 디졸브 없이 한 프레임 안에서 즉시 전환한다
+        this.scene.start(SCENES.GAME_SELECT);
     }
 }
