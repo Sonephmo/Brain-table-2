@@ -6,10 +6,12 @@ import { mediaPipeService } from '../input/MediaPipeService';
 import { gestureService } from '../input/GestureService';
 import type { TaskType } from '../systems/trial/types';
 
-// Figma "2 Main select" 스펙 기준 좌표 (assets/2 Main select/Code.md)
-// 씬1의 기상 모션(1~25프레임)이 끝난 지점을 이어받는 26번째 프레임 — 전환 없이 이어짐
-const CAT_X = 960;   // left 838 + 244/2
-const CAT_Y = 931;   // top 809 + 244/2
+// 씬1의 기상 모션(1~25프레임)이 끝난 지점을 이어받는 26번째 프레임 — 전환 없이 이어짐.
+// Figma "2 Main select" 스펙 좌표(left 838 top 809 → 960, 931)는 씬1의 고양이 좌표(946, 967)와
+// 살짝 어긋나 있어(각 프레임을 따로 그려 생긴 차이) 이어지는 느낌이 깨지므로, 씬1(IntroScene.ts)
+// 좌표를 그대로 맞춰 사용한다.
+const CAT_X = 946;   // IntroScene.ts와 동일 (left 824 + 244/2)
+const CAT_Y = 967;   // IntroScene.ts와 동일 (top 845 + 244/2)
 
 const THUMB_Y = 488;  // top 238 + 500/2
 const THUMB_SIZE = 500;
