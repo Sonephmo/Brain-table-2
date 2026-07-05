@@ -1,13 +1,14 @@
+import { PoseLandmarker, FilesetResolver, type PoseLandmarkerOptions } from '@mediapipe/tasks-vision';
 import { eventBus, Events } from '../game/eventBus';
 import { PlayerMapper } from './PlayerMapper';
-import { MP_VISION_URL, MP_WASM_URL, MP_POSE_MODEL_URL } from '../config/mediapipeConfig';
+import { MP_WASM_URL, MP_POSE_MODEL_URL } from '../config/mediapipeConfig';
 
 const NUM_POSES = 1; // v2는 1인용 — v1의 2인 분할 로직 없음
 
 export class MediaPipeService {
     private running = false;
     private rafId = 0;
-    private poseLandmarker: any = null;
+    private poseLandmarker: PoseLandmarker | null = null;
     private lastRawLandmarks: any[][] = [];
     private playerMapper = new PlayerMapper();
 
@@ -17,11 +18,10 @@ export class MediaPipeService {
     async init(videoElement: HTMLVideoElement): Promise<void> {
         if (this.running) return;
         try {
-            // @ts-ignore
-            const { PoseLandmarker, FilesetResolver } = await import(/* @vite-ignore */ MP_VISION_URL);
+            // 로컬 vendoring: WASM/모델 모두 public/assets/mediapipe/에서 로드 (오프라인 동작 가능)
             const filesetResolver = await FilesetResolver.forVisionTasks(MP_WASM_URL);
 
-            const opts = (delegate: string) => ({
+            const opts = (delegate: 'GPU' | 'CPU'): PoseLandmarkerOptions => ({
                 baseOptions: { modelAssetPath: MP_POSE_MODEL_URL, delegate },
                 runningMode: 'VIDEO',
                 numPoses: NUM_POSES,
@@ -65,7 +65,7 @@ export class MediaPipeService {
         if (!this.poseLandmarker || video.readyState < 2) return;
 
         const result = this.poseLandmarker.detectForVideo(video, timestamp);
-        this.lastRawLandmarks = result.landmarks ?? result.poseLandmarks ?? [];
+        this.lastRawLandmarks = result.landmarks ?? [];
         const pose = this.playerMapper.map(this.lastRawLandmarks);
 
         eventBus.emit(Events.VISION_POSE, pose);
