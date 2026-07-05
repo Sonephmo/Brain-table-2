@@ -72,7 +72,7 @@ export default class PreloadScene extends Phaser.Scene {
         this.anims.create({
             key: 'cat_walk_cycle',
             frames: Array.from({ length: 5 }, (_, i) => ({ key: `cat_walk_${i + 1}` })),
-            frameRate: 8,
+            frameRate: 3,
             yoyo: true,
             repeat: -1,
         });

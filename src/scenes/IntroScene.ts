@@ -63,7 +63,7 @@ export default class IntroScene extends Phaser.Scene {
         this.initCameraAsync();
     }
 
-    update(): void {
+    update(_time: number, delta: number): void {
         const pose = gestureService.getLastPose();
         let overButton = false;
         if (pose?.visible && pose.handCenter) {
@@ -73,7 +73,10 @@ export default class IntroScene extends Phaser.Scene {
                 x >= BUTTON_X - BUTTON_W / 2 && x <= BUTTON_X + BUTTON_W / 2 &&
                 y >= BUTTON_Y - BUTTON_H / 2 && y <= BUTTON_Y + BUTTON_H / 2;
         }
-        this.handCursor.update(overButton);
+        // 손을 버튼 위에 일정 시간 유지하면 마우스 클릭과 동일하게 트리거
+        if (this.handCursor.update(delta, overButton)) {
+            this.startGame();
+        }
     }
 
     // ── 카메라/포즈 인식 미리 연결 (손 커서를 첫 화면부터 보여주기 위해) ──────────

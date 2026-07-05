@@ -150,8 +150,11 @@ export default class GameSelectScene extends Phaser.Scene {
             this.shownTooltip = target;
         }
 
-        // 손 커서: 추적된 손이 선택 가능한 썸네일 위에 있으면 쥔 발 모양으로 표시
-        this.handCursor.update(this.handHoverGame !== null);
+        // 손 커서: 추적된 손이 선택 가능한 썸네일 위에 있으면 쥔 발 모양으로 표시하고,
+        // 일정 시간 유지하면 마우스 클릭과 동일하게 해당 게임을 선택한다
+        if (this.handCursor.update(delta, this.handHoverGame !== null) && this.handHoverGame) {
+            this.selectGame(this.handHoverGame);
+        }
     }
 
     private gameAt(x: number, y: number): TaskType | null {
