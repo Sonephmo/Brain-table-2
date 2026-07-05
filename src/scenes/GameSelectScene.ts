@@ -5,6 +5,7 @@ import { cameraService } from '../input/CameraService';
 import { mediaPipeService } from '../input/MediaPipeService';
 import { gestureService } from '../input/GestureService';
 import { addCatShadow } from '../ui/CatShadow';
+import { HandCursor } from '../ui/HandCursor';
 import type { TaskType } from '../systems/trial/types';
 
 // 씬1의 기상 모션(1~25프레임)이 끝난 지점을 이어받는 26번째 프레임 — 전환 없이 이어짐.
@@ -78,6 +79,7 @@ export default class GameSelectScene extends Phaser.Scene {
     private mouseHoverGame: TaskType | null = null;
     private handHoverGame: TaskType | null = null;
     private shownTooltip: TaskType | null = null;
+    private handCursor!: HandCursor;
 
     constructor() {
         super(SCENES.GAME_SELECT);
@@ -121,6 +123,9 @@ export default class GameSelectScene extends Phaser.Scene {
         this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.INTRO));
         // 디졸브 없이 즉시 표시 (fadeIn 사용 안 함) — 씬1과 배경/고양이가 이어짐
 
+        this.handCursor = new HandCursor(this);
+        this.events.once('shutdown', () => this.handCursor.destroy());
+
         this.initCameraAsync();
     }
 
@@ -143,6 +148,9 @@ export default class GameSelectScene extends Phaser.Scene {
             if (target) this.tooltips[target]?.setVisible(true);
             this.shownTooltip = target;
         }
+
+        // 손 커서: 추적된 손이 선택 가능한 썸네일 위에 있으면 쥔 발 모양으로 표시
+        this.handCursor.update(this.handHoverGame !== null);
     }
 
     private gameAt(x: number, y: number): TaskType | null {

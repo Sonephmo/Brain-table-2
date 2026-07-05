@@ -2,18 +2,25 @@ import Phaser from 'phaser';
 import { SCENES, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { sessionStore } from '../game/SessionStore';
 import { addCatShadow } from '../ui/CatShadow';
+import { HandCursor } from '../ui/HandCursor';
+import { cameraService } from '../input/CameraService';
+import { mediaPipeService } from '../input/MediaPipeService';
+import { gestureService } from '../input/GestureService';
 
 // Figma "1_0 Main title" 스펙 기준 좌표 (assets/1_0 Main title/Code.md)
 const TITLE_X = 960;        // left 192 + 1536/2
 const TITLE_Y = 355;        // top -51 + 813/2
 const BUTTON_X = 960;       // left 712 + 496/2
 const BUTTON_Y = 759;       // top 674 + 171/2
+const BUTTON_W = 496;
+const BUTTON_H = 171;
 const CAT_X = 946;          // left 824 + 244/2
 const CAT_Y = 967;          // top 845 + 244/2
 
 export default class IntroScene extends Phaser.Scene {
     private cat!: Phaser.GameObjects.Sprite;
     private started = false;
+    private handCursor!: HandCursor;
 
     constructor() {
         super(SCENES.INTRO);
@@ -50,6 +57,40 @@ export default class IntroScene extends Phaser.Scene {
         });
 
         this.cameras.main.fadeIn(400, 0, 0, 0);
+
+        this.handCursor = new HandCursor(this);
+        this.events.once('shutdown', () => this.handCursor.destroy());
+        this.initCameraAsync();
+    }
+
+    update(): void {
+        const pose = gestureService.getLastPose();
+        let overButton = false;
+        if (pose?.visible && pose.handCenter) {
+            const x = pose.handCenter.x * GAME_WIDTH;
+            const y = pose.handCenter.y * GAME_HEIGHT;
+            overButton =
+                x >= BUTTON_X - BUTTON_W / 2 && x <= BUTTON_X + BUTTON_W / 2 &&
+                y >= BUTTON_Y - BUTTON_H / 2 && y <= BUTTON_Y + BUTTON_H / 2;
+        }
+        this.handCursor.update(overButton);
+    }
+
+    // ── 카메라/포즈 인식 미리 연결 (손 커서를 첫 화면부터 보여주기 위해) ──────────
+    private async initCameraAsync(): Promise<void> {
+        try {
+            let video: HTMLVideoElement;
+            if (cameraService.isReady()) {
+                video = cameraService.videoElement!;
+            } else {
+                video = await cameraService.start();
+            }
+            if (!mediaPipeService.isRunning()) {
+                await mediaPipeService.init(video);
+            }
+        } catch {
+            // 카메라 없음 — 마우스/키보드로만 진행 (정상 동작)
+        }
     }
 
     private startGame(): void {

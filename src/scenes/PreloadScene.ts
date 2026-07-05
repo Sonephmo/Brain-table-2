@@ -31,6 +31,10 @@ export default class PreloadScene extends Phaser.Scene {
         this.load.image('thumb_inhibition', 'assets/ui/thumb_inhibition.png');
         this.load.image('thumb_interference', 'assets/ui/thumb_interference.png');
 
+        // 손 커서 (웹캠 손 위치를 따라다니는 고양이 발) — 편 발/쥔 발
+        this.load.image('cursor_idle', 'assets/ui/cursor_idle.png');
+        this.load.image('cursor_grab', 'assets/ui/cursor_grab.png');
+
         // 게임별 자극/배경 아트가 준비되면 여기서 assetKey(g1_*, g2_*, g3_*)로 로드 —
         // 텍스처가 없으면 렌더러가 placeholder 도형으로 대체한다.
     }
