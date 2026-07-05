@@ -4,6 +4,7 @@ import { sessionStore } from '../game/SessionStore';
 import { cameraService } from '../input/CameraService';
 import { mediaPipeService } from '../input/MediaPipeService';
 import { gestureService } from '../input/GestureService';
+import { addCatShadow } from '../ui/CatShadow';
 import type { TaskType } from '../systems/trial/types';
 
 // 씬1의 기상 모션(1~25프레임)이 끝난 지점을 이어받는 26번째 프레임 — 전환 없이 이어짐.
@@ -108,7 +109,7 @@ export default class GameSelectScene extends Phaser.Scene {
         GAME_ORDER.forEach((gameId, i) => this.buildThumb(gameId, i));
 
         // 씬1에서 걸어 들어온 고양이 — 26번째 프레임(정적), 바닥 그림자
-        this.add.ellipse(CAT_X + 2, CAT_Y + 108, 200, 36, 0x000000, 0.25);
+        addCatShadow(this, CAT_X, CAT_Y);
         this.add.image(CAT_X, CAT_Y, 'sp_cat_26');
 
         GAME_ORDER.forEach((gameId) => this.buildTooltip(gameId));

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { sessionStore } from '../game/SessionStore';
+import { addCatShadow } from '../ui/CatShadow';
 
 // Figma "1_0 Main title" 스펙 기준 좌표 (assets/1_0 Main title/Code.md)
 const TITLE_X = 960;        // left 192 + 1536/2
@@ -31,7 +32,7 @@ export default class IntroScene extends Phaser.Scene {
         this.add.image(TITLE_X, TITLE_Y, 'title_braintable');
 
         // 잠자는 고양이 (그림자 → 스프라이트 순서로 겹침)
-        this.add.ellipse(CAT_X + 2, CAT_Y + 108, 200, 36, 0x000000, 0.25);
+        addCatShadow(this, CAT_X, CAT_Y);
         this.cat = this.add.sprite(CAT_X, CAT_Y, 'sp_cat_slp_1').play('cat_sleep');
 
         const startBtn = this.add.image(BUTTON_X, BUTTON_Y, 'button_start')

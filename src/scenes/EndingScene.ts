@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { gameRegistry } from '../config/gameRegistry';
+import { addCatShadow } from '../ui/CatShadow';
 import type { TaskType } from '../systems/trial/types';
 
 interface EndingSpec {
@@ -38,9 +39,10 @@ export default class EndingScene extends Phaser.Scene {
             fontSize: '64px', color: '#ffffff', fontStyle: 'bold',
         }).setOrigin(0.5);
 
-        // 고양이 애니메이션 (그림자 + 스프라이트)
-        this.add.ellipse(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 190, 300, 50, 0x000000, 0.25);
-        const cat = this.add.sprite(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, 'sp_cat_slp_1').setScale(1.6);
+        // 고양이 애니메이션 (그림자 + 스프라이트) — 다른 씬과 동일한 비율의 그림자
+        const CAT_SCALE = 1.6;
+        addCatShadow(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, CAT_SCALE);
+        const cat = this.add.sprite(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, 'sp_cat_slp_1').setScale(CAT_SCALE);
         if (this.anims.exists(spec.anim)) cat.play(spec.anim);
 
         this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 300, spec.caption, {
