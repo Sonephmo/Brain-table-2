@@ -4,14 +4,12 @@ import { sessionStore } from '../game/SessionStore';
 import { cameraService } from '../input/CameraService';
 import { mediaPipeService } from '../input/MediaPipeService';
 import { gestureService } from '../input/GestureService';
-import { addCatShadow } from '../ui/CatShadow';
 import { HandCursor } from '../ui/HandCursor';
+import { WalkingCat } from '../ui/WalkingCat';
 import type { TaskType } from '../systems/trial/types';
 
-// 씬1의 기상 모션(1~25프레임)이 끝난 지점을 이어받는 26번째 프레임 — 전환 없이 이어짐.
-// Figma "2 Main select" 스펙 좌표(left 838 top 809 → 960, 931)는 씬1의 고양이 좌표(946, 967)와
-// 살짝 어긋나 있어(각 프레임을 따로 그려 생긴 차이) 이어지는 느낌이 깨지므로, 씬1(IntroScene.ts)
-// 좌표를 그대로 맞춰 사용한다.
+// 씬1(IntroScene)의 고양이 좌표와 동일한 스폰 위치 — 걷는 고양이가 손 위치를 따라 이동하기 전
+// 시작점으로 사용 (전환 시 튀어 보이지 않도록)
 const CAT_X = 946;   // IntroScene.ts와 동일 (left 824 + 244/2)
 const CAT_Y = 967;   // IntroScene.ts와 동일 (top 845 + 244/2)
 
@@ -80,6 +78,7 @@ export default class GameSelectScene extends Phaser.Scene {
     private handHoverGame: TaskType | null = null;
     private shownTooltip: TaskType | null = null;
     private handCursor!: HandCursor;
+    private walkingCat!: WalkingCat;
 
     constructor() {
         super(SCENES.GAME_SELECT);
@@ -110,9 +109,9 @@ export default class GameSelectScene extends Phaser.Scene {
 
         GAME_ORDER.forEach((gameId, i) => this.buildThumb(gameId, i));
 
-        // 씬1에서 걸어 들어온 고양이 — 26번째 프레임(정적), 바닥 그림자
-        addCatShadow(this, CAT_X, CAT_Y);
-        this.add.image(CAT_X, CAT_Y, 'sp_cat_26');
+        // 손 위치를 따라 걷는 고양이 — 순수 장식용 연출(선택 로직과 무관)
+        this.walkingCat = new WalkingCat(this, CAT_X, CAT_Y);
+        this.events.once('shutdown', () => this.walkingCat.destroy());
 
         GAME_ORDER.forEach((gameId) => this.buildTooltip(gameId));
 
@@ -129,7 +128,9 @@ export default class GameSelectScene extends Phaser.Scene {
         this.initCameraAsync();
     }
 
-    update(): void {
+    update(_time: number, delta: number): void {
+        this.walkingCat.update(delta);
+
         // 마우스 호버
         const p = this.input.activePointer;
         this.mouseHoverGame = this.gameAt(p.worldX, p.worldY);

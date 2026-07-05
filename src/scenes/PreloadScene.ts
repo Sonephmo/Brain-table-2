@@ -25,11 +25,17 @@ export default class PreloadScene extends Phaser.Scene {
             this.load.image(`sp_cat_${i}`, `assets/sprites/sp_cat_${i}.png`);
         }
 
-        // ── 게임 선택 화면 (씬1 기상 모션의 26번째 프레임에서 이어짐) ────────────
-        this.load.image('sp_cat_26', 'assets/sprites/sp_cat_26.png');
+        // ── 게임 선택 화면 ──────────────────────────────────────────────────
         this.load.image('thumb_selective', 'assets/ui/thumb_selective.png');
         this.load.image('thumb_inhibition', 'assets/ui/thumb_inhibition.png');
         this.load.image('thumb_interference', 'assets/ui/thumb_interference.png');
+
+        // 손 위치를 따라 걷는 고양이 (게임 선택 화면 전용)
+        this.load.image('cat_pose_idle', 'assets/sprites/cat_pose_idle.png');
+        this.load.image('cat_pose_lookup', 'assets/sprites/cat_pose_lookup.png');
+        for (let i = 1; i <= 5; i++) {
+            this.load.image(`cat_walk_${i}`, `assets/sprites/cat_walk_${i}.png`);
+        }
 
         // 손 커서 (웹캠 손 위치를 따라다니는 고양이 발) — 편 발/쥔 발
         this.load.image('cursor_idle', 'assets/ui/cursor_idle.png');
@@ -59,6 +65,15 @@ export default class PreloadScene extends Phaser.Scene {
             key: 'cat_idle',
             frames: Array.from({ length: 25 }, (_, i) => ({ key: `sp_cat_${i + 1}` })),
             frameRate: 10,
+            repeat: -1,
+        });
+
+        // 손 위치를 따라 걷는 고양이 — 1,2,3,4,5,4,3,2,1... 왕복(yoyo) 반복
+        this.anims.create({
+            key: 'cat_walk_cycle',
+            frames: Array.from({ length: 5 }, (_, i) => ({ key: `cat_walk_${i + 1}` })),
+            frameRate: 8,
+            yoyo: true,
             repeat: -1,
         });
 
