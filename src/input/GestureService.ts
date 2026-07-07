@@ -1,7 +1,7 @@
 import { eventBus, Events } from '../game/eventBus';
 import { GestureClassifier } from './gestures/GestureClassifier';
 import { gestureThresholds } from '../config/inputThresholds';
-import type { PlayerPose } from './gestures/types';
+import type { GestureEvent, PlayerPose } from './gestures/types';
 
 /**
  * 앱 전역에서 단 하나의 GestureClassifier만 실행해 포즈→제스처 분류를 담당한다.
@@ -55,6 +55,15 @@ class GestureService {
 
     getLastPose(): PlayerPose | null {
         return this.lastPose;
+    }
+
+    /**
+     * 특정 제스처의 판정 기준선을 정규화 y좌표(0~1)로 반환 — null이면 아직 캘리브레이션이
+     * 안 됐거나(HANDS_DOWN/LEFT_RAISE/RIGHT_RAISE) 코가 안 잡힌 상태(ARMS_UP).
+     */
+    getThresholdY(gesture: GestureEvent): number | null {
+        if (!this.lastPose) return null;
+        return this.classifier.getThresholdY(gesture, this.lastPose);
     }
 }
 

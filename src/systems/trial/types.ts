@@ -107,6 +107,8 @@ export interface TrialLogRow {
     stimulusOnsetMs: number;            // 세션 시작 기준 경과시간
     responseTimestampMs: number | null; // onset + RT
     reactionTimeMs: number | null;
+    /** 명세 18-5: 이 시행의 반응 윈도우 동안 포즈가 절반 이상의 프레임에서 안 잡혔는가 */
+    trackingLost: boolean;
 }
 
 // ── 블록(구간) 통계 — 개발팀용 명세 7. 공통 지표 계산식 ──────────────────────
@@ -136,4 +138,7 @@ export interface BlockStats {
     rtMeanMs: number | null;
     rtSdMs: number | null;
     rtCv: number | null;
+    /** 명세 18-5: 포즈 트래킹 실패로 판정된 trial 수 / 비율(%) */
+    trackingLostCount: number;
+    trackingFailRate: number;
 }

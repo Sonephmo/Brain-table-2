@@ -15,6 +15,7 @@
     },
     "dependencies": {
         "@mediapipe/tasks-vision": "^0.10.35",
+        "@supabase/supabase-js": "^2.110.1",
         "phaser": "^4.0.0-rc.6"
     }
 }

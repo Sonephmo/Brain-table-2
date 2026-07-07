@@ -8,7 +8,7 @@ const LM_RIGHT_SHOULDER = 12;
 const LM_LEFT_WRIST     = 15;
 const LM_RIGHT_WRIST    = 16;
 
-const MIN_VISIBILITY = 0.45; // 이 값 미만이면 해당 랜드마크 무시
+const MIN_VISIBILITY = 0.35; // 이 값 미만이면 해당 랜드마크 무시 (빠른 동작 중 순간적 신뢰도 저하가 잦아 완화)
 
 // EMA 스무딩 계수 (0~1): 낮을수록 부드럽고 반응이 느림, 높을수록 즉각적이지만 떨림
 // 제스처 판정(GestureClassifier)은 반응성이 중요해 기존 값(0.4)을 유지한다.
@@ -16,7 +16,7 @@ const EMA_ALPHA = 0.4;
 
 // 손 커서(handCenter) 전용 — 제스처 판정과 무관하게 시각적 커서에만 쓰이므로
 // 더 강하게 스무딩해서 떨림을 줄인다. 값이 낮을수록 더 부드럽고 느리게 따라간다.
-const CURSOR_EMA_ALPHA = 0.15;
+const CURSOR_EMA_ALPHA = 0.10;
 
 interface Smoothed {
     nose: HandPoint | null;
@@ -63,8 +63,12 @@ export class PlayerMapper {
             return { x, y: lm.y };
         };
 
+        // current가 null이어도(빠른 동작 중 순간적으로 신뢰도가 MIN_VISIBILITY 밑으로 떨어진 프레임)
+        // 곧바로 null을 반환하면 그 프레임에서 손목이 통째로 "안 보임" 처리되어 제스처 판정 전체가
+        // 스킵된다(GestureClassifier가 두 손목 다 non-null이어야 판정하므로). 사람이 화면에서
+        // 사라진 게 아니라 잠깐 신뢰도만 떨어진 것이므로, 마지막으로 알려진 위치를 유지한다.
         const ema = (current: HandPoint | null, prev: HandPoint | null, alpha = EMA_ALPHA): HandPoint | null => {
-            if (!current) return null;
+            if (!current) return prev ?? null;
             if (!prev) return current;
             return {
                 x: alpha * current.x + (1 - alpha) * prev.x,

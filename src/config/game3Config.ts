@@ -73,7 +73,7 @@ export const game3Config: GameConfigV2 = {
             level: 0,
             pool: pool([CONG_L, CONG_R], [], 0, 0),
             fixedScript: FIXED_SCRIPT,
-            visual: { stimulusSize: 160, background: 'g3_bg_entrance' },
+            visual: { stimulusSize: 500, background: 'g3_bg_entrance' },
         },
         { // 훈련 1 — 약한 불일치 40~60% (지붕 위 길)
             level: 1,
@@ -82,7 +82,7 @@ export const game3Config: GameConfigV2 = {
                 ['weak_inc_left', 'weak_inc_right'],
                 0.40, 0.60,
             ),
-            visual: { stimulusSize: 160, background: 'g3_bg_roof' },
+            visual: { stimulusSize: 500, background: 'g3_bg_roof' },
         },
         { // 훈련 2 — 강한 불일치 60~80% (담벼락 길)
             level: 2,
@@ -91,7 +91,7 @@ export const game3Config: GameConfigV2 = {
                 ['strong_inc_left', 'strong_inc_right'],
                 0.60, 0.80,
             ),
-            visual: { stimulusSize: 160, background: 'g3_bg_wall' },
+            visual: { stimulusSize: 500, background: 'g3_bg_wall' },
         },
         { // 훈련 3 — 상하좌우 복합 간섭 (골목 담벼락)
             level: 3,
@@ -100,7 +100,7 @@ export const game3Config: GameConfigV2 = {
                 ['mix_inc_left', 'mix_inc_right', 'mix_inc_up', 'mix_inc_down'],
                 0.60, 0.80,
             ),
-            visual: { stimulusSize: 160, background: 'g3_bg_alley' },
+            visual: { stimulusSize: 500, background: 'g3_bg_alley' },
         },
     ],
 };

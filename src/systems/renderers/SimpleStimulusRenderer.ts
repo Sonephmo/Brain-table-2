@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BaseRenderer } from './IGameRenderer';
 import type { StimulusDef, TrialLogRow } from '../trial/types';
 import { GAME_WIDTH, GAME_HEIGHT, LAYER_DEPTH } from '../../game/constants';
+import { ThresholdLine } from './ThresholdLine';
 
 /**
  * 게임1(장난치기)/게임2(햇살 명당) 공용 단일 자극 렌더러.
@@ -17,6 +18,7 @@ export class SimpleStimulusRenderer extends BaseRenderer {
     private stimulusObjs: Phaser.GameObjects.GameObject[] = [];
     private stimulusY: number;
     private bgColors: Record<string, number>;
+    private thresholdLine!: ThresholdLine;
 
     constructor(scene: Phaser.Scene, config: any, opts?: { stimulusY?: number; bgColors?: Record<string, number> }) {
         super(scene, config);
@@ -28,6 +30,7 @@ export class SimpleStimulusRenderer extends BaseRenderer {
         this.bgRect = this.keep(this.scene.add.rectangle(
             GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x2b3a4a,
         ).setDepth(LAYER_DEPTH.BACKGROUND));
+        this.thresholdLine = new ThresholdLine(this.scene);
         this.setLevel(0);
     }
 
@@ -47,9 +50,14 @@ export class SimpleStimulusRenderer extends BaseRenderer {
         }
     }
 
+    setThresholdLineEnabled(enabled: boolean): void {
+        this.thresholdLine.setEnabled(enabled);
+    }
+
     showStimulus(stimulus: StimulusDef): void {
         if (stimulus.kind !== 'SIMPLE') return;
         this.clearStimulus();
+        this.thresholdLine.show(stimulus.expectedResponse);
 
         const size = this.config.levels[0].visual.stimulusSize as number;
         const cx = GAME_WIDTH / 2;
@@ -108,6 +116,7 @@ export class SimpleStimulusRenderer extends BaseRenderer {
     destroy(): void {
         this.clearStimulus();
         this.bgImage = null;
+        this.thresholdLine.destroy();
         super.destroy();
     }
 }

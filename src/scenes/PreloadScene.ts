@@ -41,8 +41,47 @@ export default class PreloadScene extends Phaser.Scene {
         this.load.image('cursor_idle', 'assets/ui/cursor_idle.png');
         this.load.image('cursor_grab', 'assets/ui/cursor_grab.png');
 
+        // 로딩 오버레이 (카메라/MediaPipe 초기화 대기용)
+        this.load.image('loading_text', 'assets/ui/loading_text.png');
+        this.load.image('loading_circle', 'assets/ui/loading_circle.png');
+
         // 게임별 자극/배경 아트가 준비되면 여기서 assetKey(g1_*, g2_*, g3_*)로 로드 —
         // 텍스처가 없으면 렌더러가 placeholder 도형으로 대체한다.
+
+        // ── Game C(사냥하기) 튜토리얼 ───────────────────────────────────────
+        this.load.image('g3_tut_bg', 'assets/ui/g3_tut_bg.png');
+        this.load.image('g3_tut_mouse_left', 'assets/ui/g3_tut_mouse_left.png');
+        this.load.image('g3_tut_mouse_right', 'assets/ui/g3_tut_mouse_right.png');
+        this.load.image('g3_tut_mouse_up', 'assets/ui/g3_tut_mouse_up.png');
+        this.load.image('g3_tut_mouse_down', 'assets/ui/g3_tut_mouse_down.png');
+        this.load.image('g3_tut_hand_1', 'assets/ui/g3_tut_hand_1.png');
+        this.load.image('g3_tut_hand_2', 'assets/ui/g3_tut_hand_2.png');
+        this.load.image('effect_good', 'assets/ui/effect_good.png');
+        this.load.image('effect_great', 'assets/ui/effect_great.png');
+        this.load.image('effect_miss', 'assets/ui/effect_miss.png');
+
+        // ── Game C(사냥하기) 인게임: 카운트다운 + 종료 배너 ────────────────────
+        this.load.image('count_3', 'assets/ui/count_3.png');
+        this.load.image('count_2', 'assets/ui/count_2.png');
+        this.load.image('count_1', 'assets/ui/count_1.png');
+        this.load.image('count_start', 'assets/ui/count_start.png');
+        this.load.image('g3_ingame_end', 'assets/ui/g3_ingame_end.png');
+        this.load.image('g3_ending_bg', 'assets/ui/g3_ending_bg.png');
+
+        // Game C 인게임 쥐 스프라이트 — 튜토리얼과 같은 방향별 이미지를 재사용
+        this.load.image('g3_mouse_left', 'assets/ui/g3_tut_mouse_left.png');
+        this.load.image('g3_mouse_right', 'assets/ui/g3_tut_mouse_right.png');
+        this.load.image('g3_mouse_up', 'assets/ui/g3_tut_mouse_up.png');
+        this.load.image('g3_mouse_down', 'assets/ui/g3_tut_mouse_down.png');
+
+        // Game C 인게임 배경 (Code.md: "Game C BG") — 레벨별 전용 배경이 아직 없어
+        // 공용 배경 하나만 로드하고, FlankerRenderer가 레벨별 키가 없을 때 이걸로 대체한다.
+        this.load.image('g3_bg', 'assets/ui/g3_bg.png');
+
+        // ── 음악/효과음 ─────────────────────────────────────────────────────
+        this.load.audio('music_opening', 'assets/music/music_opening.mp3');
+        this.load.audio('music_tutorial', 'assets/music/music_tutorial.mp3');
+        this.load.audio('sfx_countdown', 'assets/music/sfx_countdown.mp3');
     }
 
     create(): void {
@@ -82,6 +121,26 @@ export default class PreloadScene extends Phaser.Scene {
             assertVisualConsistency(config);
         }
 
-        this.scene.start(SCENES.INTRO);
+        this.startAfterFonts();
+    }
+
+    /**
+     * @font-face 폰트(NeoDunggeunmo/Noto Sans)는 캔버스 텍스트만으로는 로드가 보장되지 않아,
+     * 로드 전에 씬이 시작되면 Phaser가 기본 폰트로 그린 텍스트를 그대로 캐시해버린다.
+     * document.fonts로 명시적으로 로드를 기다리되, 실패/미지원 환경에서도 게임이 막히지 않게
+     * 최대 3초까지만 기다리고 시작한다.
+     */
+    private startAfterFonts(): void {
+        const start = () => this.scene.start(SCENES.INTRO);
+        try {
+            const fontsReady = Promise.all([
+                document.fonts.load('32px NeoDunggeunmo'),
+                document.fonts.load('32px "Noto Sans"'),
+            ]);
+            const timeout = new Promise(resolve => setTimeout(resolve, 3000));
+            Promise.race([fontsReady, timeout]).then(start, start);
+        } catch {
+            start();
+        }
     }
 }

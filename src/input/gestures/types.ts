@@ -20,12 +20,10 @@ export type GestureEvent = 'ARMS_UP' | 'HANDS_DOWN' | 'LEFT_RAISE' | 'RIGHT_RAIS
 export interface GestureThresholds {
     /** ARMS_UP: 양 손목이 코보다 이만큼 위에 있어야 함 */
     upMarginFromNose: number;
-    /** LEFT_RAISE/RIGHT_RAISE: 한쪽 손목이 그 어깨보다 이만큼 위에 있어야 함 */
-    midMarginFromShoulder: number;
-    /** HANDS_DOWN: 양 손목이 캘리브레이션된 중립 위치보다 이만큼 아래 있어야 함 */
+    /** LEFT_RAISE/RIGHT_RAISE: 한쪽 손목이 시행 기준선(자극 제시 순간의 위치)보다 이만큼 위로 올라와야 함 */
+    raiseMarginFromNeutral: number;
+    /** HANDS_DOWN: 양 손목이 시행 기준선보다 이만큼 아래로 내려가야 함 */
     downMarginFromNeutral: number;
-    /** 재무장(reset)에 필요한, 중립 위치로부터의 허용 오차 */
-    resetMarginFromNeutral: number;
     /** 최소 재발화 간격(ms) */
     cooldownMs: number;
 }

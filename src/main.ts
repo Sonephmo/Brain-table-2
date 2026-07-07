@@ -8,6 +8,7 @@ import CameraCheckScene from './scenes/CameraCheckScene';
 import CognitiveGameScene from './scenes/CognitiveGameScene';
 import ResultScene from './scenes/ResultScene';
 import EndingScene from './scenes/EndingScene';
+import GameCEndingScene from './scenes/GameCEndingScene';
 import TransitionScene from './scenes/TransitionScene';
 import DebugOverlayScene from './scenes/DebugOverlayScene';
 
@@ -33,6 +34,7 @@ window.addEventListener('load', () => {
             CognitiveGameScene,
             ResultScene,
             EndingScene,
+            GameCEndingScene,
             TransitionScene,
             DebugOverlayScene,
         ],

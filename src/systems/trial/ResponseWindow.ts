@@ -7,6 +7,7 @@ export interface WindowResult {
     responseType: ResponseType;
     reactionTimeMs: number | null;
     responseCount: number;
+    trackingLost: boolean;
 }
 
 /**
@@ -26,6 +27,9 @@ export class ResponseWindow {
     private firstGesture: GestureEvent | null = null;
     private firstRtMs: number | null = null;
     private count = 0;
+    // 명세 18-5: 이 윈도우 동안 포즈가 보였던/안 보였던 프레임 수 — 절반 이상 안 보이면 트래킹 실패로 본다
+    private visibleSamples = 0;
+    private totalSamples = 0;
 
     constructor(expected: ResponseAction) {
         this.expected = expected;
@@ -40,24 +44,35 @@ export class ResponseWindow {
         }
     }
 
+    /** 매 프레임 호출 — 이번 프레임에 포즈가 잡혔는지 */
+    onPoseSample(visible: boolean): void {
+        this.totalSamples++;
+        if (visible) this.visibleSamples++;
+    }
+
+    private isTrackingLost(): boolean {
+        return this.totalSamples > 0 && this.visibleSamples / this.totalSamples < 0.5;
+    }
+
     close(): WindowResult {
         const { expected, firstGesture, firstRtMs, count } = this;
+        const trackingLost = this.isTrackingLost();
 
         // 반응 없음
         if (firstGesture === null || firstRtMs === null) {
             return expected === 'WITHHOLD'
-                ? { actualResponse: null, responseType: 'no_response_correct', reactionTimeMs: null, responseCount: 0 }
-                : { actualResponse: null, responseType: 'miss', reactionTimeMs: null, responseCount: 0 };
+                ? { actualResponse: null, responseType: 'no_response_correct', reactionTimeMs: null, responseCount: 0, trackingLost }
+                : { actualResponse: null, responseType: 'miss', reactionTimeMs: null, responseCount: 0, trackingLost };
         }
 
         // 억제 trial에서 반응 발생 — 억제 실패가 임상적으로 가장 중요한 신호라 다중/성급 여부보다 우선
         if (expected === 'WITHHOLD') {
-            return { actualResponse: firstGesture, responseType: 'false_alarm', reactionTimeMs: firstRtMs, responseCount: count };
+            return { actualResponse: firstGesture, responseType: 'false_alarm', reactionTimeMs: firstRtMs, responseCount: count, trackingLost };
         }
 
         // 액션 trial: 잘못된 동작
         if (firstGesture !== expected) {
-            return { actualResponse: firstGesture, responseType: 'wrong_movement', reactionTimeMs: firstRtMs, responseCount: count };
+            return { actualResponse: firstGesture, responseType: 'wrong_movement', reactionTimeMs: firstRtMs, responseCount: count, trackingLost };
         }
 
         // 정답 동작 — 성급/다중/정반응 순으로 분류
@@ -65,6 +80,6 @@ export class ResponseWindow {
         if (firstRtMs <= ANTICIPATORY_MS) responseType = 'anticipatory';
         else if (count > 1) responseType = 'multiple_response';
 
-        return { actualResponse: firstGesture, responseType, reactionTimeMs: firstRtMs, responseCount: count };
+        return { actualResponse: firstGesture, responseType, reactionTimeMs: firstRtMs, responseCount: count, trackingLost };
     }
 }

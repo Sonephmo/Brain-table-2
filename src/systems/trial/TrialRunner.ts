@@ -86,6 +86,12 @@ export class TrialRunner {
         this.window.onGesture(gesture, this.elapsedMs - onsetMs);
     }
 
+    /** 매 프레임 호출 — 이번 프레임에 포즈가 잡혔는지 (명세 18-5 tracking_fail_rate용) */
+    reportPoseVisible(visible: boolean): void {
+        if (this.finished || !this.window) return;
+        this.window.onPoseSample(visible);
+    }
+
     isPhaseFinished(): boolean {
         return this.finished;
     }
@@ -131,6 +137,7 @@ export class TrialRunner {
             stimulusOnsetMs: onsetAbsMs,
             responseTimestampMs: result.reactionTimeMs !== null ? onsetAbsMs + result.reactionTimeMs : null,
             reactionTimeMs: result.reactionTimeMs,
+            trackingLost: result.trackingLost,
         };
 
         this.logger.logTrial(row);

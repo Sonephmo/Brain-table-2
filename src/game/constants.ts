@@ -10,6 +10,7 @@ export const SCENES = {
     COGNITIVE_GAME: 'CognitiveGameScene',
     RESULT: 'ResultScene',
     ENDING: 'EndingScene',
+    GAME_C_ENDING: 'GameCEndingScene',
     TRANSITION: 'TransitionScene',
     DEBUG_OVERLAY: 'DebugOverlayScene',
 } as const;

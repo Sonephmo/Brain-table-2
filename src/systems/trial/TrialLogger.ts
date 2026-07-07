@@ -32,6 +32,8 @@ export function computeStats(rows: TrialLogRow[]): BlockStats {
         rtCv = rtMeanMs > 0 ? rtSdMs / rtMeanMs : null;
     }
 
+    const trackingLostCount = rows.filter(r => r.trackingLost).length;
+
     const pct = (n: number, d: number) => (d > 0 ? (n / d) * 100 : 0);
     return {
         totalTrials: total,
@@ -43,6 +45,8 @@ export function computeStats(rows: TrialLogRow[]): BlockStats {
         falseAlarmRate: pct(falseAlarm, withholdTrials),
         anticipatoryRate: pct(anticipatory, totalResponses),
         rtMeanMs, rtSdMs, rtCv,
+        trackingLostCount,
+        trackingFailRate: pct(trackingLostCount, total),
     };
 }
 

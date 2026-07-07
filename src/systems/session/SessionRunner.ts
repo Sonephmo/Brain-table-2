@@ -90,6 +90,11 @@ export class SessionRunner {
         this.runner?.handleGesture(gesture);
     }
 
+    /** 매 프레임 호출 — 이번 프레임에 포즈가 잡혔는지 (명세 18-5 tracking_fail_rate용) */
+    reportPoseVisible(visible: boolean): void {
+        this.runner?.reportPoseVisible(visible);
+    }
+
     getCurrentPhase(): GamePhase | null {
         return this.phaseIndex >= 0 ? PHASES[this.phaseIndex] : null;
     }

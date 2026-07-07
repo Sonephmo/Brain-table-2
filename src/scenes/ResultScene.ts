@@ -19,26 +19,37 @@ export default class ResultScene extends Phaser.Scene {
         this.cameras.main.fadeIn(400, 0, 0, 0);
     }
 
-    // ── 중간 화면: 아직 게임이 남았을 때 ────────────────────────────────────
+    // ── 중간 화면: 아직 게임이 남았을 때 — 지금까지 마친 게임의 성취 리포트 표시 ──
     private buildInterimScreen(): void {
         this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1e2433);
 
         const done = sessionStore.completedCount();
-        this.add.text(GAME_WIDTH / 2, 260, `${done} / 3 훈련 완료!`, {
+        this.add.text(GAME_WIDTH / 2, 220, `${done} / 3 훈련 완료!`, {
             fontSize: '64px', color: '#ffffff', fontStyle: 'bold',
         }).setOrigin(0.5);
 
+        // 완료한 게임의 도달 난이도 — 1개만 끝났어도 바로 확인 가능 (점수/비율은 노출 금지, 최종 리포트와 동일 원칙)
+        const doneGames = GAME_ORDER.filter(g => sessionStore.isGameCompleted(g));
+        if (doneGames.length > 0) {
+            const levels = doneGames
+                .map(g => `${gameRegistry[g].title} Lv.${sessionStore.getResult(g)?.highestLevelReached ?? 0}`)
+                .join('   ');
+            this.add.text(GAME_WIDTH / 2, 330, `도달 난이도  —  ${levels}`, {
+                fontSize: '26px', color: '#4ade80', fontStyle: 'bold',
+            }).setOrigin(0.5);
+        }
+
         const remaining = GAME_ORDER.filter(g => !sessionStore.isGameCompleted(g))
             .map(g => gameRegistry[g].title).join(', ');
-        this.add.text(GAME_WIDTH / 2, 380, `남은 훈련: ${remaining}`, {
+        this.add.text(GAME_WIDTH / 2, 410, `남은 훈련: ${remaining}`, {
             fontSize: '34px', color: '#fbbf24',
         }).setOrigin(0.5);
 
-        this.add.text(GAME_WIDTH / 2, 470, '3개를 모두 마치면 나의 집중냥 유형이 나와요!', {
+        this.add.text(GAME_WIDTH / 2, 490, '3개를 모두 마치면 나의 집중냥 유형이 나와요!', {
             fontSize: '28px', color: '#94a3b8',
         }).setOrigin(0.5);
 
-        this.buildButton(GAME_WIDTH / 2, 640, '다음 훈련 하러 가기', 0x3b82f6, () => {
+        this.buildButton(GAME_WIDTH / 2, 660, '다음 훈련 하러 가기', 0x3b82f6, () => {
             this.scene.start(SCENES.GAME_SELECT);
         });
 
@@ -100,6 +111,14 @@ export default class ResultScene extends Phaser.Scene {
             fontSize: '20px', color: '#64748b',
             wordWrap: { width: 1500 }, align: 'center',
         }).setOrigin(0.5);
+
+        // 명세 18-5/19: 동작 인식이 불안정했으면(result_quality === 'low') 참고용 안내 추가
+        if (report.result_quality === 'low') {
+            this.add.text(GAME_WIDTH / 2, 915, '오늘 결과는 동작 인식이 일부 불안정했을 수 있어 참고용으로만 봐주세요.', {
+                fontSize: '20px', color: '#f87171',
+                wordWrap: { width: 1500 }, align: 'center',
+            }).setOrigin(0.5);
+        }
 
         this.buildButton(GAME_WIDTH / 2, 980, '처음으로', 0x3b82f6, () => {
             sessionStore.startNewSession();

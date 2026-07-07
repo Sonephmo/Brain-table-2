@@ -5,6 +5,7 @@ import { addCatShadow } from '../ui/CatShadow';
 import { HandCursor } from '../ui/HandCursor';
 import { cameraService } from '../input/CameraService';
 import { mediaPipeService } from '../input/MediaPipeService';
+import { handLandmarkerService } from '../input/HandLandmarkerService';
 import { gestureService } from '../input/GestureService';
 
 // Figma "1_0 Main title" 스펙 기준 좌표 (assets/1_0 Main title/Code.md)
@@ -19,8 +20,10 @@ const CAT_Y = 967;          // top 845 + 244/2
 
 export default class IntroScene extends Phaser.Scene {
     private cat!: Phaser.GameObjects.Sprite;
+    private startBtn!: Phaser.GameObjects.Image;
     private started = false;
     private handCursor!: HandCursor;
+    private music?: Phaser.Sound.BaseSound;
 
     constructor() {
         super(SCENES.INTRO);
@@ -42,24 +45,33 @@ export default class IntroScene extends Phaser.Scene {
         addCatShadow(this, CAT_X, CAT_Y);
         this.cat = this.add.sprite(CAT_X, CAT_Y, 'sp_cat_slp_1').play('cat_sleep');
 
-        const startBtn = this.add.image(BUTTON_X, BUTTON_Y, 'button_start')
+        this.startBtn = this.add.image(BUTTON_X, BUTTON_Y, 'button_start')
             .setInteractive({ useHandCursor: true });
 
-        startBtn.on('pointerover', () => this.tweens.add({ targets: startBtn, scale: 1.06, duration: 120 }));
-        startBtn.on('pointerout',  () => this.tweens.add({ targets: startBtn, scale: 1.0,  duration: 120 }));
-        startBtn.on('pointerdown', () => this.startGame());
+        this.startBtn.on('pointerover', () => this.tweens.add({ targets: this.startBtn, scale: 1.06, duration: 120 }));
+        this.startBtn.on('pointerout',  () => this.tweens.add({ targets: this.startBtn, scale: 1.0,  duration: 120 }));
+        this.startBtn.on('pointerdown', () => this.startGame());
         this.input.keyboard?.once('keydown-SPACE', () => this.startGame());
 
         // 버튼 숨쉬기 펄스 — 시선 유도
         this.tweens.add({
-            targets: startBtn, scale: { from: 1.0, to: 1.03 },
+            targets: this.startBtn, scale: { from: 1.0, to: 1.03 },
             duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
         });
 
         this.cameras.main.fadeIn(400, 0, 0, 0);
 
+        this.music = this.sound.add('music_opening');
+        this.music.play({ loop: true, volume: 0.5 });
+
         this.handCursor = new HandCursor(this);
-        this.events.once('shutdown', () => this.handCursor.destroy());
+        this.events.once('shutdown', () => {
+            this.handCursor.destroy();
+            // destroy까지 해야 사운드 매니저에서 제거된다 — stop만 하면 "처음으로"로
+            // 인트로에 재진입할 때마다 인스턴스가 하나씩 쌓인다
+            this.music?.destroy();
+            this.music = undefined;
+        });
         this.initCameraAsync();
     }
 
@@ -91,6 +103,9 @@ export default class IntroScene extends Phaser.Scene {
             if (!mediaPipeService.isRunning()) {
                 await mediaPipeService.init(video);
             }
+            if (!handLandmarkerService.isRunning()) {
+                await handLandmarkerService.init(video);
+            }
         } catch {
             // 카메라 없음 — 마우스/키보드로만 진행 (정상 동작)
         }
@@ -99,6 +114,10 @@ export default class IntroScene extends Phaser.Scene {
     private startGame(): void {
         if (this.started) return;
         this.started = true;
+
+        // 애니메이션이 진행되는 동안 다시 누르지 못하도록 시작 버튼을 제거
+        this.tweens.killTweensOf(this.startBtn);
+        this.startBtn.setVisible(false);
 
         // 고양이가 깨어나는 모션(1~25프레임)을 한 번 재생한 뒤 다음 화면으로 전환
         this.cat.play('cat_wake');

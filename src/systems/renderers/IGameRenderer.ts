@@ -13,6 +13,8 @@ export interface IGameRenderer {
     showStimulus(stimulus: StimulusDef): void;
     /** 시행별 피드백 — 0.3초 이내, 과한 이펙트 금지 (지침 4-6) */
     showFeedback(row: TrialLogRow): void;
+    /** 판정 기준선(ThresholdLine) 표시 여부 — 지금은 Stage 1(사전측정)에서만 켠다 */
+    setThresholdLineEnabled(enabled: boolean): void;
     destroy(): void;
 }
 
@@ -30,6 +32,8 @@ export abstract class BaseRenderer implements IGameRenderer {
     abstract setLevel(level: number): void;
     abstract showStimulus(stimulus: StimulusDef): void;
     abstract showFeedback(row: TrialLogRow): void;
+    /** 기본은 no-op — ThresholdLine을 쓰는 렌더러만 오버라이드 */
+    setThresholdLineEnabled(_enabled: boolean): void { /* noop */ }
 
     protected keep<T extends Phaser.GameObjects.GameObject>(obj: T): T {
         this.owned.push(obj);

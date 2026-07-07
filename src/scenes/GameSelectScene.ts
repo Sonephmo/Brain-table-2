@@ -3,6 +3,7 @@ import { SCENES, GAME_WIDTH, GAME_HEIGHT, LAYER_DEPTH } from '../game/constants'
 import { sessionStore } from '../game/SessionStore';
 import { cameraService } from '../input/CameraService';
 import { mediaPipeService } from '../input/MediaPipeService';
+import { handLandmarkerService } from '../input/HandLandmarkerService';
 import { gestureService } from '../input/GestureService';
 import { HandCursor } from '../ui/HandCursor';
 import { WalkingCat } from '../ui/WalkingCat';
@@ -34,40 +35,50 @@ const RECT_OFFSET = { x: 10, y: 0, w: 856, h: 744, radius: 5 };
 const STORY_LABEL_OFFSET = { x: 0, y: 100 };
 const PLAY_LABEL_OFFSET = { x: 38, y: 372 };
 
-interface TooltipTextSpec { x: number; y: number; w: number; size: number; }
+interface TooltipTextSpec { x: number; y: number; w: number; size: number; lineSpacing: number; }
 interface TooltipSpec {
     frameX: number; frameY: number; rectAlpha: number;
     title: string; titleOffset: { x: number; y: number; w: number };
     storyText: string; storyOffset: TooltipTextSpec;
     playText: string; playOffset: TooltipTextSpec;
+    /** 본문(스토리/플레이 방식) 폰트 — Code.md 기준 게임마다 다르다 */
+    bodyFont: string;
 }
+
+// 제목/"스토리"/"플레이 방식" 라벨은 세 게임 모두 NeoDunggeunmo 36px (Code.md 공통)
+const LABEL_FONT = 'NeoDunggeunmo';
+const LABEL_FONT_SIZE = 36;
+const letterSpacingOf = (fontSizePx: number) => -0.011 * fontSizePx; // Code.md: letter-spacing: -0.011em
 
 const TOOLTIP_SPEC: Record<TaskType, TooltipSpec> = {
     selective: {
         frameX: 670, frameY: 168, rectAlpha: 0.8,
         title: '오늘의 집사 후보', titleOffset: { x: 289, y: 26, w: 347 },
+        bodyFont: 'NeoDunggeunmo',
         storyText: "인간들이 놀아달라고 장난감을 내미네요. 하지만 도도한 길냥이는 오직 '최애 장난감'에만 반응하는 법!",
-        storyOffset: { x: 76, y: 177, w: 753, size: 32 },
+        storyOffset: { x: 76, y: 177, w: 753, size: 32, lineSpacing: 10 }, // line-height 150% ≈ 48px
         playText: '기본 자세: 두 손을 가슴 앞에 가볍게 들고 준비해 주세요.\n파란색 깃털 낚싯대가 나오면? ➔ 두 팔을 번쩍 들어 만세!\n다른 물건이 나오면? ➔ 무시하고 가만히 참아주세요.',
-        playOffset: { x: 68, y: 466, w: 790, size: 24 },
+        playOffset: { x: 68, y: 466, w: 790, size: 24, lineSpacing: 19 }, // line-height 200% ≈ 48px
     },
     inhibition: {
         // 원본 Figma 좌표(frameX 1159)는 프레임 폭 866을 더하면 2025로 캔버스(1920) 밖으로
         // 넘어가 텍스트가 잘리므로, 우측이 화면에 딱 맞도록 1054로 보정(1054+866=1920)
         frameX: 1054, frameY: 238, rectAlpha: 0.85,
         title: '햇살 명당 찾기', titleOffset: { x: 285, y: 26, w: 295 },
+        bodyFont: 'Noto Sans',
         storyText: '따뜻하게 식빵 구울 명당을 찾아 골목길을 나섰어요! 좋아하는 물건을 발견하면 신나게 밟고, 싫어하는 물건이 나타나면 꾹 참아야 해요!',
-        storyOffset: { x: 66, y: 172, w: 784, size: 28 },
+        storyOffset: { x: 66, y: 172, w: 784, size: 28, lineSpacing: 8 }, // line-height 150% ≈ 42px
         playText: '기본 자세: 두 손을 주먹쥐고 가슴 앞에 들어 준비해 주세요.\n하얀 종이 뭉치나 박스 (좋아하는 물건)가 나오면? ➔ 양손을 아래로 가볍게 내려 밟기!\n까만 물웅덩이 (싫어하는 물건)가 나오면? ➔ 밟지 말고 동작을 딱 멈춰주세요.',
-        playOffset: { x: 66, y: 453, w: 704, size: 28 },
+        playOffset: { x: 66, y: 453, w: 704, size: 28, lineSpacing: 8 }, // line-height 150% ≈ 42px
     },
     interference: {
         frameX: 390, frameY: 187, rectAlpha: 0.83,
         title: '자급자족 길냥이', titleOffset: { x: 291, y: 26, w: 293 },
+        bodyFont: 'Noto Sans',
         storyText: "골목길 쥐 떼가 나타났어요! 쥐들이 시선을 이리저리 돌리며 헷갈리게 하지만, 우리는 오직 '가운데 쥐'만 노립니다!",
-        storyOffset: { x: 74, y: 183, w: 746, size: 32 },
+        storyOffset: { x: 74, y: 183, w: 746, size: 32, lineSpacing: 10 }, // line-height 150% ≈ 48px
         playText: "주변 쥐들에게 속지 말고, 오직 '가운데 쥐'가 보는 방향으로 펀치를 날리세요! 기본 자세: 두 손을 주먹쥐고 가슴 앞에 들어 준비해 주세요.\n왼쪽을 보면? ➔ 왼손 번쩍 들기! 오른쪽을 보면? ➔ 오른손 번쩍 들기!\n위쪽을 보면? ➔ 양손을 위로 번쩍! 아래쪽을 보면? ➔ 양손을 아래로 내리기!",
-        playOffset: { x: 74, y: 467, w: 759, size: 24 },
+        playOffset: { x: 74, y: 467, w: 759, size: 24, lineSpacing: 7 }, // line-height 150% ≈ 36px
     },
 };
 
@@ -179,6 +190,9 @@ export default class GameSelectScene extends Phaser.Scene {
             if (!mediaPipeService.isRunning()) {
                 await mediaPipeService.init(video);
             }
+            if (!handLandmarkerService.isRunning()) {
+                await handLandmarkerService.init(video);
+            }
         } catch {
             // 카메라 없음 — 마우스/키보드로만 진행 (정상 동작)
         }
@@ -225,23 +239,28 @@ export default class GameSelectScene extends Phaser.Scene {
         container.add(panel);
 
         container.add(this.add.text(spec.titleOffset.x + spec.titleOffset.w / 2, spec.titleOffset.y, spec.title, {
-            fontSize: '36px', color: '#ffffff', fontStyle: 'bold', align: 'center',
+            fontFamily: LABEL_FONT, fontSize: `${LABEL_FONT_SIZE}px`, color: '#ffffff', align: 'center',
+            letterSpacing: letterSpacingOf(LABEL_FONT_SIZE),
         }).setOrigin(0.5, 0));
 
         container.add(this.add.text(STORY_LABEL_OFFSET.x, STORY_LABEL_OFFSET.y, '스토리', {
-            fontSize: '30px', color: '#fbbf24', fontStyle: 'bold',
+            fontFamily: LABEL_FONT, fontSize: `${LABEL_FONT_SIZE}px`, color: '#ffffff', align: 'center',
+            letterSpacing: letterSpacingOf(LABEL_FONT_SIZE),
         }));
         container.add(this.add.text(spec.storyOffset.x, spec.storyOffset.y, spec.storyText, {
-            fontSize: `${spec.storyOffset.size}px`, color: '#ffffff',
-            wordWrap: { width: spec.storyOffset.w }, lineSpacing: 8,
+            fontFamily: spec.bodyFont, fontSize: `${spec.storyOffset.size}px`, color: '#ffffff',
+            wordWrap: { width: spec.storyOffset.w }, lineSpacing: spec.storyOffset.lineSpacing,
+            letterSpacing: letterSpacingOf(spec.storyOffset.size),
         }));
 
         container.add(this.add.text(PLAY_LABEL_OFFSET.x, PLAY_LABEL_OFFSET.y, '플레이 방식', {
-            fontSize: '30px', color: '#fbbf24', fontStyle: 'bold',
+            fontFamily: LABEL_FONT, fontSize: `${LABEL_FONT_SIZE}px`, color: '#ffffff', align: 'center',
+            letterSpacing: letterSpacingOf(LABEL_FONT_SIZE),
         }));
         container.add(this.add.text(spec.playOffset.x, spec.playOffset.y, spec.playText, {
-            fontSize: `${spec.playOffset.size}px`, color: '#ffffff',
-            wordWrap: { width: spec.playOffset.w }, lineSpacing: 10,
+            fontFamily: spec.bodyFont, fontSize: `${spec.playOffset.size}px`, color: '#ffffff',
+            wordWrap: { width: spec.playOffset.w }, lineSpacing: spec.playOffset.lineSpacing,
+            letterSpacing: letterSpacingOf(spec.playOffset.size),
         }));
 
         this.tooltips[gameId] = container;
