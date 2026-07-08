@@ -47,6 +47,31 @@ export default class PreloadScene extends Phaser.Scene {
 
         // 게임별 자극/배경 아트가 준비되면 여기서 assetKey(g1_*, g2_*, g3_*)로 로드 —
         // 텍스처가 없으면 렌더러가 placeholder 도형으로 대체한다.
+        // 게임A(장난치기, selective) 자극 아이템
+        this.load.image('g1_feather_wand', 'assets/ui/g1_feather_wand.png');
+        this.load.image('g1_sponge_ball', 'assets/ui/g1_sponge_ball.png');
+        this.load.image('g1_spray_bottle', 'assets/ui/g1_spray_bottle.png');
+        this.load.image('g1_yarn_ball', 'assets/ui/g1_yarn_ball.png');
+        this.load.image('g1_cat_toothbrush', 'assets/ui/g1_cat_toothbrush.png');
+        this.load.image('g1_purple_duster', 'assets/ui/g1_purple_duster.png');
+        this.load.image('g1_blue_toothbrush', 'assets/ui/g1_blue_toothbrush.png');
+        // 게임B(햇살 명당 탐험, inhibition) 자극 아이템
+        this.load.image('g2_paper_wad', 'assets/ui/g2_paper_wad.png');
+        this.load.image('g2_old_box', 'assets/ui/g2_old_box.png');
+        this.load.image('g2_leaf_pile', 'assets/ui/g2_leaf_pile.png');
+        this.load.image('g2_paper_bag', 'assets/ui/g2_paper_bag.png');
+        this.load.image('g2_black_puddle', 'assets/ui/g2_black_puddle.png');
+        this.load.image('g2_mud_puddle', 'assets/ui/g2_mud_puddle.png');
+        // 게임A/B 배경
+        this.load.image('g1_bg_day', 'assets/ui/g1_bg_day.png');
+        this.load.image('g1_bg_wall', 'assets/ui/g1_bg_wall.png');
+        this.load.image('g1_bg_dark', 'assets/ui/g1_bg_dark.png');
+        this.load.image('g2_bg_clear', 'assets/ui/g2_bg_clear.png');
+        this.load.image('g2_bg_sunset', 'assets/ui/g2_bg_sunset.png');
+        this.load.image('g2_bg_night', 'assets/ui/g2_bg_night.png');
+        // 엔딩 일러스트
+        this.load.image('ending_selective', 'assets/ui/ending_selective.png');
+        this.load.image('ending_inhibition', 'assets/ui/ending_inhibition.png');
 
         // ── Game C(사냥하기) 튜토리얼 ───────────────────────────────────────
         this.load.image('g3_tut_bg', 'assets/ui/g3_tut_bg.png');
