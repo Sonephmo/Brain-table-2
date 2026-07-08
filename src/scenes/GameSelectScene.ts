@@ -57,7 +57,7 @@ const TOOLTIP_SPEC: Record<TaskType, TooltipSpec> = {
         bodyFont: 'NeoDunggeunmo',
         storyText: "인간들이 놀아달라고 장난감을 내미네요. 하지만 도도한 길냥이는 오직 '최애 장난감'에만 반응하는 법!",
         storyOffset: { x: 76, y: 177, w: 753, size: 32, lineSpacing: 10 }, // line-height 150% ≈ 48px
-        playText: '기본 자세: 두 손을 가슴 앞에 가볍게 들고 준비해 주세요.\n파란색 깃털 낚싯대가 나오면? ➔ 두 팔을 번쩍 들어 만세!\n다른 물건이 나오면? ➔ 무시하고 가만히 참아주세요.',
+        playText: '기본 자세: 고양이처럼 두 손을 가볍게 들어 준비해 주세요.\n파란색 깃털 낚싯대가 나오면? ➔ 두 팔을 번쩍 들어 만세!\n다른 물건이 나오면? ➔ 무시하고 가만히 참아주세요.',
         playOffset: { x: 68, y: 466, w: 790, size: 24, lineSpacing: 19 }, // line-height 200% ≈ 48px
     },
     inhibition: {
@@ -68,7 +68,7 @@ const TOOLTIP_SPEC: Record<TaskType, TooltipSpec> = {
         bodyFont: 'Noto Sans',
         storyText: '따뜻하게 식빵 구울 명당을 찾아 골목길을 나섰어요! 좋아하는 물건을 발견하면 신나게 밟고, 싫어하는 물건이 나타나면 꾹 참아야 해요!',
         storyOffset: { x: 66, y: 172, w: 784, size: 28, lineSpacing: 8 }, // line-height 150% ≈ 42px
-        playText: '기본 자세: 두 손을 주먹쥐고 가슴 앞에 들어 준비해 주세요.\n하얀 종이 뭉치나 박스 (좋아하는 물건)가 나오면? ➔ 양손을 아래로 가볍게 내려 밟기!\n까만 물웅덩이 (싫어하는 물건)가 나오면? ➔ 밟지 말고 동작을 딱 멈춰주세요.',
+        playText: '기본 자세: 고양이처럼 두 손을 가볍게 들어 준비해 주세요.\n하얀 종이 뭉치나 박스 (좋아하는 물건)가 나오면? ➔ 양손을 아래로 가볍게 내려 밟기!\n까만 물웅덩이 (싫어하는 물건)가 나오면? ➔ 밟지 말고 동작을 딱 멈춰주세요.',
         playOffset: { x: 66, y: 453, w: 704, size: 28, lineSpacing: 8 }, // line-height 150% ≈ 42px
     },
     interference: {
@@ -130,7 +130,9 @@ export default class GameSelectScene extends Phaser.Scene {
         this.input.keyboard?.on('keydown-ONE', () => this.selectGame(GAME_ORDER[0]));
         this.input.keyboard?.on('keydown-TWO', () => this.selectGame(GAME_ORDER[1]));
         this.input.keyboard?.on('keydown-THREE', () => this.selectGame(GAME_ORDER[2]));
-        this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.INTRO));
+        // selectGame()이 이미 페이드아웃→CAMERA_CHECK 전환을 진행 중이면 ESC로 끼어들지 않는다
+        // (안 그러면 같은 씬에서 scene.start()가 두 번 큐잉되어 전환이 꼬인다)
+        this.input.keyboard?.on('keydown-ESC', () => { if (!this.selected) this.scene.start(SCENES.INTRO); });
         // 디졸브 없이 즉시 표시 (fadeIn 사용 안 함) — 씬1과 배경/고양이가 이어짐
 
         this.handCursor = new HandCursor(this);

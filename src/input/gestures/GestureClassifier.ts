@@ -29,6 +29,7 @@ export class GestureClassifier {
     private restLeftY: number | null = null;
     private restRightY: number | null = null;
     private state: ArmState = 'idle';
+    private armedGesture: GestureEvent | null = null; // armed 상태를 유발한 제스처 — 이것과 "다른" 제스처는 즉시 재발화 허용
     private pendingRearm = false;        // reset() 후 다음 프레임에서 재무장 여부 판단
     private clearMs = 0;                 // armed 중 "무입력 상태" 누적 시간
     private lastUpdateTs: number | null = null;
@@ -129,6 +130,7 @@ export class GestureClassifier {
         if (this.pendingRearm) {
             this.pendingRearm = false;
             this.state = matched !== null ? 'armed' : 'idle';
+            this.armedGesture = matched;
             this.clearMs = 0;
             return null;
         }
@@ -138,17 +140,27 @@ export class GestureClassifier {
                 this.clearMs += dt;
                 if (this.clearMs >= GestureClassifier.REARM_CLEAR_MS) {
                     this.state = 'idle';
+                    this.armedGesture = null;
                     this.clearMs = 0;
                 }
-            } else {
-                this.clearMs = 0;
+                return null;
             }
+            if (matched !== this.armedGesture && (timestampMs - this.lastFireTime) >= cooldownMs) {
+                // 이전과 "다른" 제스처로 전환됨 — 굳이 중립자세를 거치지 않아도 그 자체로
+                // 명확한 새 의도이므로 즉시 발화한다(같은 제스처를 계속 들고 있는 경우만 계속 억제).
+                this.armedGesture = matched;
+                this.lastFireTime = timestampMs;
+                this.clearMs = 0;
+                return matched;
+            }
+            this.clearMs = 0;
             return null;
         }
 
         // state === 'idle'
         if (matched && (timestampMs - this.lastFireTime) >= cooldownMs) {
             this.state = 'armed';
+            this.armedGesture = matched;
             this.lastFireTime = timestampMs;
             return matched;
         }

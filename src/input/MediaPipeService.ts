@@ -14,9 +14,22 @@ export class MediaPipeService {
 
     private lastInferenceTime = 0;
     private readonly inferenceIntervalMs = 50; // 추론 20fps 제한, 렌더링은 60fps 유지
+    // WASM/모델 로딩 도중(running이 아직 true가 되기 전) 여러 씬이 동시에 init()을
+    // 호출해도 로딩을 두 번 하지 않도록, 진행 중인 요청을 그대로 공유한다.
+    private pendingInit: Promise<void> | null = null;
 
     async init(videoElement: HTMLVideoElement): Promise<void> {
         if (this.running) return;
+        if (this.pendingInit) return this.pendingInit;
+        this.pendingInit = this.initInternal(videoElement);
+        try {
+            await this.pendingInit;
+        } finally {
+            this.pendingInit = null;
+        }
+    }
+
+    private async initInternal(videoElement: HTMLVideoElement): Promise<void> {
         try {
             // 로컬 vendoring: WASM/모델 모두 public/assets/mediapipe/에서 로드 (오프라인 동작 가능)
             const filesetResolver = await FilesetResolver.forVisionTasks(MP_WASM_URL);

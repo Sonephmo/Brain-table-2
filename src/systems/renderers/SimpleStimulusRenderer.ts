@@ -86,12 +86,15 @@ export class SimpleStimulusRenderer extends BaseRenderer {
 
     showFeedback(row: TrialLogRow): void {
         // 시행별 피드백은 0.3초 이내 최소한으로 (지침 4-6)
+        // FlankerRenderer(게임3)와 동일하게: 정답류가 아니면(miss/anticipatory/multiple_response 포함)
+        // 전부 오답 피드백으로 표시해 "이번 게 맞았는지"가 항상 분명하게 보이도록 한다.
         const good = row.responseType === 'correct' || row.responseType === 'no_response_correct';
-        const bad = row.responseType === 'false_alarm' || row.responseType === 'wrong_movement';
-        if (!good && !bad) return;
 
+        // 피드백 위치를 자극 카드 좌표(GAME_WIDTH/2, stimulusY)와 겹치지 않게 위로 띄운다.
+        // TrialRunner가 같은 프레임에 피드백→다음 자극을 연달아 그리기 때문에, 같은 좌표면
+        // 방금 나온 새 자극 위에 피드백 링이 그대로 덮여버린다(FlankerRenderer는 이미 위치를 분리해둠).
         const ring = this.scene.add.ellipse(
-            GAME_WIDTH / 2, this.stimulusY,
+            GAME_WIDTH / 2, this.stimulusY - 300,
             120, 120, good ? 0x4ade80 : 0xef4444, 0.55,
         ).setDepth(LAYER_DEPTH.FEEDBACK_EFFECT);
         this.scene.tweens.add({
