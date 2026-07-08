@@ -78,6 +78,10 @@ export default class CameraCheckScene extends Phaser.Scene {
     private calibrated = false;
     private cameraFailed = false;
     private starting = false;
+    // Phaser는 씬 인스턴스를 재사용한다 — ESC로 나갔다 재진입했을 때, 이전 진입에서
+    // 걸어둔 initCameraAsync()가 뒤늦게 resolve/reject되어 새 진입의 상태를 덮어쓰지
+    // 않도록 세대를 구분한다.
+    private initGen = 0;
 
     // ── 일반 게임(1/2)용 캘리브레이션 UI 묶음 — Game C는 사용하지 않는다 ──────
     private calibrationGroup?: Phaser.GameObjects.Container;
@@ -113,6 +117,7 @@ export default class CameraCheckScene extends Phaser.Scene {
         this.calibrated = false;
         this.cameraFailed = false;
         this.starting = false;
+        this.initGen++;
         this.inTutorial = this.gameId === 'interference';
         this.tutStepIdx = 0;
         this.tutHoldMs = 0;
@@ -160,7 +165,8 @@ export default class CameraCheckScene extends Phaser.Scene {
             if (this.inTutorial) this.forceStepSuccess();
             else this.startGame();
         });
-        this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.GAME_SELECT));
+        // startGame()이 이미 페이드아웃→COGNITIVE_GAME 전환을 진행 중이면 ESC로 끼어들지 않는다
+        this.input.keyboard?.on('keydown-ESC', () => { if (!this.starting) this.scene.start(SCENES.GAME_SELECT); });
 
         if (this.inTutorial) this.buildTutorial();
 
@@ -468,6 +474,7 @@ export default class CameraCheckScene extends Phaser.Scene {
     }
 
     private async initCameraAsync(): Promise<void> {
+        const gen = this.initGen;
         try {
             let video: HTMLVideoElement;
             if (cameraService.isReady()) {
@@ -478,9 +485,11 @@ export default class CameraCheckScene extends Phaser.Scene {
             if (!mediaPipeService.isRunning()) {
                 await mediaPipeService.init(video);
             }
+            if (gen !== this.initGen) return; // 그 사이 씬이 재진입돼 낡은 결과가 됨 — 폐기
             if (!this.inTutorial) this.statusText.setText('몸이 화면에 보이도록 서서 기본자세를 잡아주세요');
             else this.hideLoadingOverlay();
         } catch {
+            if (gen !== this.initGen) return;
             this.cameraFailed = true;
             if (!this.inTutorial) {
                 this.statusText.setText('카메라를 사용할 수 없어요 — Space를 눌러 키보드 모드로 진행');

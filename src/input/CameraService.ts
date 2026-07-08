@@ -3,8 +3,21 @@ import { eventBus, Events } from '../game/eventBus';
 export class CameraService {
     private stream: MediaStream | null = null;
     videoElement: HTMLVideoElement | null = null;
+    // 로딩(getUserMedia 대기) 도중 여러 씬이 동시에 start()를 호출해도 스트림을
+    // 두 번 열지 않도록, 진행 중인 요청을 그대로 공유한다.
+    private pending: Promise<HTMLVideoElement> | null = null;
 
     async start(): Promise<HTMLVideoElement> {
+        if (this.pending) return this.pending;
+        this.pending = this.startInternal();
+        try {
+            return await this.pending;
+        } finally {
+            this.pending = null;
+        }
+    }
+
+    private async startInternal(): Promise<HTMLVideoElement> {
         const video = document.createElement('video');
         video.width = 1280;
         video.height = 720;

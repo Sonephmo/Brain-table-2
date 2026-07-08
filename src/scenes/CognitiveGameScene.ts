@@ -64,6 +64,10 @@ export default class CognitiveGameScene extends Phaser.Scene {
     // 매 프레임 다시 계산하면 내부 기준선 드리프트 때문에 "보이는 선"과 "실제 판정선"이
     // 어긋나므로, 시행 시작 때 한 번 고정해서 눈에 보이는 그 선으로만 판정한다.
     private trialThresholdY: number | null = null;
+    // LEFT_RAISE/RIGHT_RAISE 판정 시 "반대손은 같이 안 올라갔는지" 확인용 반대쪽 raise 기준선.
+    // 이게 없으면 양손을 다 드는 실수(ARMS_UP)를 해도 낮은 쪽 raise 기준선을 먼저 넘어서
+    // 한손만 든 정답으로 잘못 인정돼버린다.
+    private otherHandThresholdY: number | null = null;
     // 엣지 트리거: 직전 시행에서 든 손을 안 내리고 있으면 시행 시작 순간 발이 이미 선 너머라
     // 즉시 발화(RT≈0 → anticipatory) → 그 시행의 반응권을 소진해 진짜 반응이 무시된다.
     // 시행 시작 후 발이 선 안쪽(대기 영역)에 있는 걸 한 번 확인해야만 "넘음"을 인정한다.
@@ -243,12 +247,19 @@ export default class CognitiveGameScene extends Phaser.Scene {
             case 'HANDS_DOWN':
                 crossed = leftY !== null && rightY !== null && leftY > lineY && rightY > lineY;
                 break;
-            case 'LEFT_RAISE':
-                crossed = leftY !== null && leftY < lineY;
+            case 'LEFT_RAISE': {
+                // 오른손도 자기 raise 기준선을 넘었다면(=양손을 다 든 것, ARMS_UP 오반응) "왼손만 든 것"이 아니다.
+                if (this.otherHandThresholdY === null) this.otherHandThresholdY = gestureService.getThresholdY('RIGHT_RAISE');
+                const otherRaised = this.otherHandThresholdY !== null && rightY !== null && rightY < this.otherHandThresholdY * GAME_HEIGHT;
+                crossed = leftY !== null && leftY < lineY && !otherRaised;
                 break;
-            case 'RIGHT_RAISE':
-                crossed = rightY !== null && rightY < lineY;
+            }
+            case 'RIGHT_RAISE': {
+                if (this.otherHandThresholdY === null) this.otherHandThresholdY = gestureService.getThresholdY('LEFT_RAISE');
+                const otherRaised = this.otherHandThresholdY !== null && leftY !== null && leftY < this.otherHandThresholdY * GAME_HEIGHT;
+                crossed = rightY !== null && rightY < lineY && !otherRaised;
                 break;
+            }
         }
 
         // 엣지 트리거: 발이 선 안쪽(대기 영역)에 있는 걸 확인한 뒤의 "넘는 순간"만 인정.
@@ -312,6 +323,7 @@ export default class CognitiveGameScene extends Phaser.Scene {
         this.trialThresholdY = _s.expectedResponse !== 'WITHHOLD'
             ? gestureService.getThresholdY(_s.expectedResponse as GestureEvent)
             : null;
+        this.otherHandThresholdY = null;
         this.gameRenderer.showStimulus(_s);
     }
 
