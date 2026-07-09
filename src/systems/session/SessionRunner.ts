@@ -1,5 +1,5 @@
 import type { GestureEvent } from '../../input/gestures/types';
-import type { BlockStats, GamePhase, StimulusDef, TrialLogRow } from '../trial/types';
+import type { BlockStats, GamePhase, InputMode, StimulusDef, TrialLogRow } from '../trial/types';
 import type { GameConfigV2 } from '../../config/types';
 import { FixedScriptProvider, RandomPoolProvider, type IStimulusProvider } from '../trial/providers';
 import { TrialRunner } from '../trial/TrialRunner';
@@ -21,6 +21,8 @@ export interface SessionCallbacks {
     onStimulusShown?(stimulus: StimulusDef, trialIndex: number, phase: GamePhase): void;
     onTrialLogged?(row: TrialLogRow): void;
     onSessionEnd?(): void;
+    /** 현재 판정 모드 — 시행 로그의 input_mode 컬럼에 기록 (미지정 시 'gesture') */
+    getInputMode?(): InputMode;
 }
 
 const TRAIN_PHASES: ReadonlySet<GamePhase> = new Set(['TRAIN_1', 'TRAIN_2', 'TRAIN_3']);
@@ -86,8 +88,8 @@ export class SessionRunner {
         }
     }
 
-    handleGesture(gesture: GestureEvent): void {
-        this.runner?.handleGesture(gesture);
+    handleGesture(gesture: GestureEvent, rtOffsetMs = 0): void {
+        this.runner?.handleGesture(gesture, rtOffsetMs);
     }
 
     /** 매 프레임 호출 — 이번 프레임에 포즈가 잡혔는지 (명세 18-5 tracking_fail_rate용) */
@@ -140,6 +142,7 @@ export class SessionRunner {
             {
                 onStimulusShown: (s, i) => this.callbacks.onStimulusShown?.(s, i, phase),
                 onTrialLogged: (row) => this.callbacks.onTrialLogged?.(row),
+                getInputMode: this.callbacks.getInputMode,
             },
         );
 

@@ -6,6 +6,7 @@ const HEADER = [
     'difficulty_level', 'trial_index', 'stimulus_id', 'target_status', 'congruency',
     'expected_movement_type', 'movement_type', 'response_type', 'response_count',
     'stimulus_onset_ms', 'response_timestamp_ms', 'reaction_time_ms', 'tracking_lost',
+    'input_mode',
 ] as const;
 
 function esc(v: string | number | boolean | null): string {
@@ -26,6 +27,7 @@ export function trialsToCsv(rows: TrialLogRow[]): string {
             esc(r.responseTimestampMs !== null ? Math.round(r.responseTimestampMs) : null),
             esc(r.reactionTimeMs !== null ? Math.round(r.reactionTimeMs) : null),
             esc(r.trackingLost),
+            esc(r.inputMode),
         ].join(','));
     }
     return lines.join('\n') + '\n';

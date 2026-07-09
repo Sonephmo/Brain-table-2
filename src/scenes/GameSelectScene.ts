@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES, GAME_WIDTH, GAME_HEIGHT, LAYER_DEPTH } from '../game/constants';
 import { sessionStore } from '../game/SessionStore';
+import { musicService } from '../game/MusicService';
 import { cameraService } from '../input/CameraService';
 import { mediaPipeService } from '../input/MediaPipeService';
 import { handLandmarkerService } from '../input/HandLandmarkerService';
@@ -117,6 +118,10 @@ export default class GameSelectScene extends Phaser.Scene {
             fontSize: '24px', color: '#ffffff',
             stroke: '#00000080', strokeThickness: 4,
         }).setOrigin(0.5);
+
+        // 인트로에서 이어지는 메인 테마 — 이미 재생 중이면 그대로 이어지고(끊김 없음),
+        // 혹시 안 재생 중이면(직접 진입 등) 여기서라도 시작한다
+        musicService.playMainTheme(this);
 
         GAME_ORDER.forEach((gameId, i) => this.buildThumb(gameId, i));
 
@@ -276,6 +281,7 @@ export default class GameSelectScene extends Phaser.Scene {
 
         this.cameras.main.fadeOut(300, 0, 0, 0);
         this.cameras.main.once('camerafadeoutcomplete', () => {
+            musicService.stopMainTheme(); // 카메라체크/튜토리얼 자체 음악(music_tutorial)으로 넘어감
             this.scene.start(SCENES.CAMERA_CHECK, { gameId });
         });
     }

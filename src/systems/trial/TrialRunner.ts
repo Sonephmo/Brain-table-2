@@ -1,5 +1,5 @@
 import type { GestureEvent } from '../../input/gestures/types';
-import type { BlockPosition, GamePhase, StimulusDef, TaskType, TrialLogRow } from './types';
+import type { BlockPosition, GamePhase, InputMode, StimulusDef, TaskType, TrialLogRow } from './types';
 import { congruencyOf, targetStatusOf, PHASE_TO_BLOCK_ID } from './types';
 import type { IStimulusProvider } from './providers';
 import type { TrialLogger } from './TrialLogger';
@@ -21,6 +21,8 @@ export interface TrialRunnerCallbacks {
     /** 새 자극 제시 — 렌더러가 그리기 시작, GestureClassifier.reset() 호출 지점 */
     onStimulusShown?(stimulus: StimulusDef, trialIndex: number): void;
     onTrialLogged?(row: TrialLogRow): void;
+    /** 이 시행이 어떤 판정 모드에서 수집됐는지 — 로그 행에 기록 (미지정 시 'gesture') */
+    getInputMode?(): InputMode;
 }
 
 function blockPositionOf(trialIndex: number): BlockPosition {
@@ -80,10 +82,15 @@ export class TrialRunner {
         }
     }
 
-    handleGesture(gesture: GestureEvent): void {
+    /**
+     * @param rtOffsetMs RT 치환 보정(ms) — 구역 판정 모드에서 한손 제스처의 모호성 해소
+     *   대기시간처럼 "참가자 반응이 아닌 시스템 지연"을 RT에서 제외할 때 사용.
+     *   기록되는 RT = (지금 경과시간 - 자극 onset) - rtOffsetMs (0 미만으로는 내려가지 않음)
+     */
+    handleGesture(gesture: GestureEvent, rtOffsetMs = 0): void {
         if (this.finished || !this.window) return;
         const onsetMs = this.trialIndex * STIMULUS_INTERVAL_MS;
-        this.window.onGesture(gesture, this.elapsedMs - onsetMs);
+        this.window.onGesture(gesture, Math.max(0, this.elapsedMs - onsetMs - rtOffsetMs));
     }
 
     /** 매 프레임 호출 — 이번 프레임에 포즈가 잡혔는지 (명세 18-5 tracking_fail_rate용) */
@@ -138,6 +145,7 @@ export class TrialRunner {
             responseTimestampMs: result.reactionTimeMs !== null ? onsetAbsMs + result.reactionTimeMs : null,
             reactionTimeMs: result.reactionTimeMs,
             trackingLost: result.trackingLost,
+            inputMode: this.callbacks.getInputMode?.() ?? 'gesture',
         };
 
         this.logger.logTrial(row);

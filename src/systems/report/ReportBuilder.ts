@@ -5,6 +5,15 @@ import { computeTypeResult, DISCLAIMER, type ScoreProfile, type TypeResult } fro
 
 export type ResultQuality = 'good' | 'caution' | 'low';
 
+/** 게임 전체에서 사용된 판정 모드 요약 — 도중에 1/2키로 전환했으면 'mixed' */
+export type InputModeSummary = 'gesture' | 'zone' | 'mixed';
+
+function summarizeInputMode(log: TrialLogRow[]): InputModeSummary {
+    const modes = new Set(log.map(r => r.inputMode));
+    if (modes.size > 1) return 'mixed';
+    return (modes.values().next().value as InputModeSummary | undefined) ?? 'gesture';
+}
+
 /** 명세 3-7: 초반/후반 수행 비교 — "지속주의력"이 시간이 지나도 유지되는지 보기 위한 지표.
  *  전체 로그(사전~사후 전 구간)에서 blockPosition이 'early'인 시행 vs 'late'인 시행을 비교한다. */
 export interface EarlyLateStats {
@@ -21,6 +30,10 @@ export interface EarlyLateStats {
 /** 게임 1개 종료 시 산출되는 단위 결과 */
 export interface GameResult {
     gameId: TaskType;
+    /** 로그인 계정의 닉네임 — 로컬/Supabase 저장 시 사람이 알아보기 쉽게 함께 남긴다 */
+    nickname: string;
+    /** 이 게임에서 사용된 판정 모드 (gesture=동작인식 / zone=구역판정 / mixed=도중 전환) */
+    inputMode: InputModeSummary;
     score: number;
     raw: GameRawMetrics;
     highestLevelReached: number;
@@ -37,6 +50,7 @@ export interface GameResult {
 /** 3개 게임 완주 후 최종 결과 리포트 (명세 15/16 JSON 규격) */
 export interface FinalReport {
     participant_id: string;
+    nickname: string;
     session_id: string;
     config_version: string;
     scores: {
@@ -51,6 +65,7 @@ export interface FinalReport {
     disclaimer: string;
     game_results: {
         game_id: TaskType;
+        input_mode: InputModeSummary;
         highest_level_reached: number;
         pre_score: number;
         training_score: number;
@@ -81,6 +96,7 @@ export function buildGameResult(
     gameId: TaskType,
     log: TrialLogRow[],
     highestLevelReached: number,
+    nickname: string,
 ): GameResult {
     const { score, raw } = computeGameScore(gameId, log);
 
@@ -90,7 +106,8 @@ export function buildGameResult(
     const trainingScore = computeGameScore(gameId, log.filter(r => r.blockId.startsWith('train'))).score;
 
     return {
-        gameId, score, raw, highestLevelReached,
+        gameId, nickname, score, raw, highestLevelReached,
+        inputMode: summarizeInputMode(log),
         preScore, trainingScore, postScore,
         changeScore: postScore - preScore,
         earlyLate: computeEarlyLateStats(log),
@@ -100,7 +117,7 @@ export function buildGameResult(
 
 /** 3개 게임 결과를 모아 최종 유형 리포트 생성 */
 export function buildFinalReport(
-    ids: { participantId: string; sessionId: string },
+    ids: { participantId: string; sessionId: string; nickname: string },
     results: Record<TaskType, GameResult>,
 ): FinalReport {
     const scores: Record<TaskType, number> = {
@@ -120,6 +137,7 @@ export function buildFinalReport(
 
     return {
         participant_id: ids.participantId,
+        nickname: ids.nickname,
         session_id: ids.sessionId,
         config_version: scoringConfig.configVersion,
         scores: {
@@ -144,6 +162,7 @@ export function buildFinalReport(
         disclaimer: DISCLAIMER,
         game_results: (Object.values(results) as GameResult[]).map(g => ({
             game_id: g.gameId,
+            input_mode: g.inputMode,
             highest_level_reached: g.highestLevelReached,
             pre_score: round1(g.preScore),
             training_score: round1(g.trainingScore),

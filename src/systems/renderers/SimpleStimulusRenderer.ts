@@ -19,6 +19,8 @@ export class SimpleStimulusRenderer extends BaseRenderer {
     private stimulusY: number;
     private bgColors: Record<string, number>;
     private thresholdLine!: ThresholdLine;
+    /** 현재 레벨 — 서브클래스(GameARenderer)가 레벨별 레이아웃을 적용할 때 참조 */
+    protected currentLevel = 0;
 
     constructor(scene: Phaser.Scene, config: any, opts?: { stimulusY?: number; bgColors?: Record<string, number> }) {
         super(scene, config);
@@ -34,7 +36,13 @@ export class SimpleStimulusRenderer extends BaseRenderer {
         this.setLevel(0);
     }
 
+    /** 자극(과 글로우/피드백)의 중심 좌표 — 서브클래스가 레벨별 위치로 오버라이드 */
+    protected getStimulusPos(): { x: number; y: number } {
+        return { x: GAME_WIDTH / 2, y: this.stimulusY };
+    }
+
     setLevel(level: number): void {
+        this.currentLevel = level;
         const key = this.config.levels[level]?.visual.background ?? '';
         if (this.scene.textures.exists(key)) {
             if (!this.bgImage) {
@@ -60,8 +68,7 @@ export class SimpleStimulusRenderer extends BaseRenderer {
         this.thresholdLine.show(stimulus.expectedResponse);
 
         const size = this.config.levels[0].visual.stimulusSize as number;
-        const cx = GAME_WIDTH / 2;
-        const cy = this.stimulusY;
+        const { x: cx, y: cy } = this.getStimulusPos();
 
         if (this.scene.textures.exists(stimulus.assetKey)) {
             const img = this.scene.add.image(cx, cy, stimulus.assetKey)
@@ -90,11 +97,12 @@ export class SimpleStimulusRenderer extends BaseRenderer {
         // 전부 오답 피드백으로 표시해 "이번 게 맞았는지"가 항상 분명하게 보이도록 한다.
         const good = row.responseType === 'correct' || row.responseType === 'no_response_correct';
 
-        // 피드백 위치를 자극 카드 좌표(GAME_WIDTH/2, stimulusY)와 겹치지 않게 위로 띄운다.
+        // 피드백 위치를 자극 카드 좌표와 겹치지 않게 위로 띄운다.
         // TrialRunner가 같은 프레임에 피드백→다음 자극을 연달아 그리기 때문에, 같은 좌표면
         // 방금 나온 새 자극 위에 피드백 링이 그대로 덮여버린다(FlankerRenderer는 이미 위치를 분리해둠).
+        const pos = this.getStimulusPos();
         const ring = this.scene.add.ellipse(
-            GAME_WIDTH / 2, this.stimulusY - 300,
+            pos.x, pos.y - 300,
             120, 120, good ? 0x4ade80 : 0xef4444, 0.55,
         ).setDepth(LAYER_DEPTH.FEEDBACK_EFFECT);
         this.scene.tweens.add({

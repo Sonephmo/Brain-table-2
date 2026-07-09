@@ -3,60 +3,39 @@ import { SCENES, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { sessionStore } from '../game/SessionStore';
 import { buildFinalReport } from '../systems/report/ReportBuilder';
 import { reportSink } from '../config/reportSink';
-import { gameRegistry, GAME_ORDER } from '../config/gameRegistry';
+import { fetchAiTip } from '../systems/report/aiTip';
+import type { TaskType } from '../systems/trial/types';
 
+/**
+ * 3게임 완료 → 집중냥 유형 리포트 화면.
+ * assets/report/Code.md(Figma "Report Frame") 스펙을 따르는 카드형 레이아웃:
+ * 캐릭터 이미지 + 유형 이름 + 3개 영역 점수 막대 + 설명 문단 + "AI의 Tip" (LLM 생성 한 줄).
+ *
+ * SessionEndingScene(게임 1개 종료 시 공용 엔딩)이 3게임 모두 끝났을 때만 이 씬으로
+ * 보내므로, 여기 도달했다는 것 자체가 항상 allCompleted() === true를 뜻한다.
+ */
 export default class ResultScene extends Phaser.Scene {
+    // Code.md의 "Report Frame"(869x1067) 좌표계를 화면에 맞게 축소 배치하는 변환 계수.
+    // 위로는 헤더 문구, 아래로는 고지문구+"처음으로" 버튼을 놓을 여백을 남기기 위해 1보다 작게 잡는다.
+    private static readonly SCALE = 0.77;
+    private static readonly CARD_ORIGIN_X = (GAME_WIDTH - 869 * ResultScene.SCALE) / 2;
+    private static readonly CARD_ORIGIN_Y = 100;
+    private static readonly CARD_BOTTOM = ResultScene.CARD_ORIGIN_Y + 1067 * ResultScene.SCALE;
+
     constructor() {
         super(SCENES.RESULT);
     }
 
     create(): void {
-        if (sessionStore.allCompleted()) {
-            this.buildFinalTypeReport();
-        } else {
-            this.buildInterimScreen();
-        }
+        this.buildFinalTypeReport();
         this.cameras.main.fadeIn(400, 0, 0, 0);
     }
 
-    // ── 중간 화면: 아직 게임이 남았을 때 — 지금까지 마친 게임의 성취 리포트 표시 ──
-    private buildInterimScreen(): void {
-        this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1e2433);
+    /** Code.md 프레임 좌표 → 화면 좌표 */
+    private x(v: number): number { return ResultScene.CARD_ORIGIN_X + v * ResultScene.SCALE; }
+    private y(v: number): number { return ResultScene.CARD_ORIGIN_Y + v * ResultScene.SCALE; }
+    private len(v: number): number { return v * ResultScene.SCALE; }
 
-        const done = sessionStore.completedCount();
-        this.add.text(GAME_WIDTH / 2, 220, `${done} / 3 훈련 완료!`, {
-            fontSize: '64px', color: '#ffffff', fontStyle: 'bold',
-        }).setOrigin(0.5);
-
-        // 완료한 게임의 도달 난이도 — 1개만 끝났어도 바로 확인 가능 (점수/비율은 노출 금지, 최종 리포트와 동일 원칙)
-        const doneGames = GAME_ORDER.filter(g => sessionStore.isGameCompleted(g));
-        if (doneGames.length > 0) {
-            const levels = doneGames
-                .map(g => `${gameRegistry[g].title} Lv.${sessionStore.getResult(g)?.highestLevelReached ?? 0}`)
-                .join('   ');
-            this.add.text(GAME_WIDTH / 2, 330, `도달 난이도  —  ${levels}`, {
-                fontSize: '26px', color: '#4ade80', fontStyle: 'bold',
-            }).setOrigin(0.5);
-        }
-
-        const remaining = GAME_ORDER.filter(g => !sessionStore.isGameCompleted(g))
-            .map(g => gameRegistry[g].title).join(', ');
-        this.add.text(GAME_WIDTH / 2, 410, `남은 훈련: ${remaining}`, {
-            fontSize: '34px', color: '#fbbf24',
-        }).setOrigin(0.5);
-
-        this.add.text(GAME_WIDTH / 2, 490, '3개를 모두 마치면 나의 집중냥 유형이 나와요!', {
-            fontSize: '28px', color: '#94a3b8',
-        }).setOrigin(0.5);
-
-        this.buildButton(GAME_WIDTH / 2, 660, '다음 훈련 하러 가기', 0x3b82f6, () => {
-            this.scene.start(SCENES.GAME_SELECT);
-        });
-
-        this.input.keyboard?.once('keydown-SPACE', () => this.scene.start(SCENES.GAME_SELECT));
-    }
-
-    // ── 최종 화면: 3게임 완료 → 집중냥 유형 리포트 ─────────────────────────
     private buildFinalTypeReport(): void {
         const results = sessionStore.getAllResults()!;
         const report = buildFinalReport(sessionStore.getIds(), results);
@@ -66,71 +45,117 @@ export default class ResultScene extends Phaser.Scene {
 
         this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x232038);
 
-        this.add.text(GAME_WIDTH / 2, 110, '오늘의 집중냥은?', {
-            fontSize: '44px', color: '#94a3b8',
+        this.add.text(GAME_WIDTH / 2, 45, '오늘의 집중냥은?', {
+            fontSize: '32px', color: '#94a3b8',
         }).setOrigin(0.5);
 
-        this.add.text(GAME_WIDTH / 2, 200, `🐱 ${report.type_result.type_name}`, {
-            fontSize: '76px', color: '#fbbf24', fontStyle: 'bold',
-        }).setOrigin(0.5);
+        // ── Rectangle 7: 카드 배경 (869x1033, radius 45, top: 16) ───────────
+        // Phaser의 기본 Rectangle 도형은 둥근 모서리를 지원하지 않으므로 graphics로 직접 그린다
+        const cardW = this.len(869);
+        const cardH = this.len(1033);
+        const cardGfx = this.add.graphics();
+        cardGfx.fillStyle(0xffffff, 1);
+        cardGfx.fillRoundedRect(this.x(0), this.y(16), cardW, cardH, this.len(45));
 
-        this.add.text(GAME_WIDTH / 2, 330, report.type_result.summary, {
-            fontSize: '30px', color: '#e2e8f0',
-            wordWrap: { width: 1300 }, align: 'center', lineSpacing: 10,
-        }).setOrigin(0.5);
+        // ── Type_X 캐릭터 이미지 (307x303 at 37,59, radius 37) ──────────────
+        const imgKey = report.type_result.image_key;
+        const imgSize = this.len(307);
+        const imgX = this.x(37);
+        const imgY = this.y(59);
+        const imgMaskGfx = this.make.graphics({ x: 0, y: 0 });
+        imgMaskGfx.fillRoundedRect(imgX, imgY, imgSize, this.len(303), this.len(37));
+        const imgMask = imgMaskGfx.createGeometryMask();
+        const typeImg = this.add.image(imgX + imgSize / 2, imgY + this.len(303) / 2, imgKey);
+        typeImg.setDisplaySize(imgSize, this.len(303));
+        typeImg.setMask(imgMask);
 
-        // 3축 카드: 상대적 강점 / 균형 기능 / 성장 포인트
-        const cards: { title: string; label: string; color: number }[] = [
-            { title: '상대적 강점', label: report.type_result.strength_label, color: 0x4ade80 },
-            { title: '균형 기능', label: report.type_result.balanced_label, color: 0x60a5fa },
-            { title: '성장 포인트', label: report.type_result.growth_label, color: 0xf472b6 },
-        ];
-        const cardW = 380, gap = 50;
-        const startX = GAME_WIDTH / 2 - cardW - gap;
-        cards.forEach((c, i) => {
-            const cx = startX + i * (cardW + gap);
-            this.add.rectangle(cx, 500, cardW, 150, 0x2e2a4a).setStrokeStyle(3, c.color);
-            this.add.text(cx, 465, c.title, { fontSize: '24px', color: '#94a3b8' }).setOrigin(0.5);
-            this.add.text(cx, 520, c.label, { fontSize: '36px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+        // ── 유형 이름 (454x324 at 378,48, ABeeZee 32px) ─────────────────────
+        this.add.text(this.x(378), this.y(48), report.type_result.type_name, {
+            fontSize: `${this.len(34)}px`, color: '#111010', fontStyle: 'bold',
+            wordWrap: { width: this.len(454) }, lineSpacing: this.len(10),
         });
 
-        this.add.text(GAME_WIDTH / 2, 640, `추천 미션: ${report.type_result.mission}`, {
-            fontSize: '32px', color: '#fbbf24',
-        }).setOrigin(0.5);
+        // ── 3개 영역 점수 막대 + 라벨 (Code.md 좌표 그대로: 단순선택/억제지속/간섭선택) ──
+        const domainBars: { taskType: TaskType; label: string; score: number; barX: number; iconX: number }[] = [
+            { taskType: 'selective', label: '단순선택', score: report.scores.selective_score, barX: 132, iconX: 125 },
+            { taskType: 'inhibition', label: '억제지속', score: report.scores.inhibition_score, barX: 376, iconX: 369 },
+            { taskType: 'interference', label: '간섭선택', score: report.scores.interference_score, barX: 620, iconX: 613 },
+        ];
+        const iconColors: Record<TaskType, number> = { selective: 0x60a5fa, inhibition: 0xf472b6, interference: 0xfbbf24 };
+        for (const d of domainBars) {
+            // 아이콘 자리 (Figma의 Cat_* 원형 아이콘 자산이 없어 색상 원으로 대체)
+            const iconSize = this.len(131);
+            this.add.circle(this.x(d.iconX) + iconSize / 2, this.y(387) + iconSize / 2, iconSize / 2, iconColors[d.taskType])
+                .setAlpha(0.85);
 
-        // 게임별 도달 레벨 (성취감용 — 점수·비율은 노출 금지)
-        const levels = report.game_results
-            .map(g => `${gameRegistry[g.game_id].title} Lv.${g.highest_level_reached}`)
-            .join('   ');
-        this.add.text(GAME_WIDTH / 2, 720, `도달 난이도  —  ${levels}`, {
-            fontSize: '24px', color: '#94a3b8',
-        }).setOrigin(0.5);
+            // 점수 막대: 트랙(연회색) + 실제 점수만큼 채워지는 초록 막대
+            const barW = this.len(117);
+            const barH = this.len(10);
+            const barX = this.x(d.barX);
+            const barY = this.y(533);
+            const trackGfx = this.add.graphics();
+            trackGfx.fillStyle(0xe5e7eb, 1);
+            trackGfx.fillRoundedRect(barX, barY, barW, barH, this.len(4));
+            trackGfx.lineStyle(Math.max(1, this.len(1)), 0x000000, 1);
+            trackGfx.strokeRoundedRect(barX, barY, barW, barH, this.len(4));
 
-        // 필수 고지 문구 (명세 13-2)
-        this.add.text(GAME_WIDTH / 2, 880, report.disclaimer, {
-            fontSize: '20px', color: '#64748b',
-            wordWrap: { width: 1500 }, align: 'center',
-        }).setOrigin(0.5);
+            const fillW = Math.max(this.len(4) * 2, barW * (d.score / 100));
+            const fillGfx = this.add.graphics();
+            fillGfx.fillStyle(0xacffa1, 1);
+            fillGfx.fillRoundedRect(barX, barY, fillW, barH, this.len(4));
 
-        // 명세 18-5/19: 동작 인식이 불안정했으면(result_quality === 'low') 참고용 안내 추가
-        if (report.result_quality === 'low') {
-            this.add.text(GAME_WIDTH / 2, 915, '오늘 결과는 동작 인식이 일부 불안정했을 수 있어 참고용으로만 봐주세요.', {
-                fontSize: '20px', color: '#f87171',
-                wordWrap: { width: 1500 }, align: 'center',
+            this.add.text(this.x(d.barX) + this.len(107) / 2, this.y(513) + this.len(15) / 2, d.label, {
+                fontSize: `${this.len(17)}px`, color: '#000000',
             }).setOrigin(0.5);
         }
 
-        this.buildButton(GAME_WIDTH / 2, 980, '처음으로', 0x3b82f6, () => {
-            sessionStore.startNewSession();
-            this.scene.start(SCENES.INTRO);
+        // ── 설명 문단 (776x203 at 30,619, Inter 24px) ───────────────────────
+        this.add.text(this.x(30), this.y(619), report.type_result.body, {
+            fontSize: `${this.len(24)}px`, color: '#000000',
+            wordWrap: { width: this.len(776) }, lineSpacing: this.len(6),
+        });
+
+        // ── AI의 Tip (776x128 at 30,874, Inter 24px) — LLM이 비동기로 생성 ──
+        const tipText = this.add.text(this.x(30), this.y(874), 'AI의 Tip: 생성하고 있어요...', {
+            fontSize: `${this.len(24)}px`, color: '#000000', fontStyle: 'italic',
+            wordWrap: { width: this.len(776) }, lineSpacing: this.len(6),
+        });
+        fetchAiTip(report.type_result.type_name, report.type_result.body, {
+            selective: report.scores.selective_score,
+            inhibition: report.scores.inhibition_score,
+            interference: report.scores.interference_score,
+        }).then(tip => {
+            tipText.setText(`AI의 Tip: ${tip}`);
+            tipText.setFontStyle('normal');
+        });
+
+        // 필수 고지 문구 — Code.md 스펙엔 없지만 연구/윤리적 고지 목적으로 카드 하단에 유지
+        let footerY = ResultScene.CARD_BOTTOM + 12;
+        this.add.text(GAME_WIDTH / 2, footerY, report.disclaimer, {
+            fontSize: '15px', color: '#94a3b8',
+            wordWrap: { width: 1700 }, align: 'center',
+        }).setOrigin(0.5, 0);
+        footerY += 22;
+
+        if (report.result_quality === 'low') {
+            this.add.text(GAME_WIDTH / 2, footerY, '오늘 결과는 동작 인식이 일부 불안정했을 수 있어 참고용으로만 봐주세요.', {
+                fontSize: '15px', color: '#f87171',
+                wordWrap: { width: 1700 }, align: 'center',
+            }).setOrigin(0.5, 0);
+        }
+
+        this.buildButton(GAME_WIDTH / 2, GAME_HEIGHT - 50, '처음으로', 0x3b82f6, () => {
+            // 다음 참가자를 위해 로그인 정보까지 완전히 초기화하고 로그인 화면으로 되돌아간다
+            sessionStore.reset();
+            this.scene.start(SCENES.LOGIN);
         });
     }
 
     private buildButton(x: number, y: number, label: string, color: number, onClick: () => void): void {
-        const btn = this.add.rectangle(x, y, 420, 84, color)
+        const btn = this.add.rectangle(x, y, 340, 68, color)
             .setInteractive({ useHandCursor: true });
         this.add.text(x, y, label, {
-            fontSize: '32px', color: '#ffffff', fontStyle: 'bold',
+            fontSize: '26px', color: '#ffffff', fontStyle: 'bold',
         }).setOrigin(0.5);
         btn.on('pointerover', () => btn.setScale(1.04));
         btn.on('pointerout', () => btn.setScale(1));

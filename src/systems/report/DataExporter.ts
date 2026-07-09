@@ -1,13 +1,24 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { FinalReport, GameResult } from './ReportBuilder';
 import type { ReportSink } from './ReportSink';
 import type { TrialLogRow } from '../trial/types';
 import { trialsToCsv } from './csv';
+import { getSupabaseClient } from './supabaseClient';
+
+/**
+ * 닉네임을 로컬 저장 폴더명으로 변환 — 경로에 쓸 수 없거나 위험한 문자(구분자, 공백 등)는
+ * '_'로 치환하고, participantId를 뒤에 붙여 유일성을 보장한다(닉네임이 우연히 겹치거나
+ * sanitize 후 같아지는 경우 대비).
+ */
+function userFolder(nickname: string, participantId: string): string {
+    const cleaned = nickname.replace(/[\\/:*?"<>|.\s]+/g, '_').replace(/^_+|_+$/g, '');
+    return cleaned ? `${cleaned}_${participantId}` : participantId;
+}
 
 /**
  * 사용자 입력값(시행 단위 로그)과 결과를 두 곳에 저장한다:
  * 1) 로컬: dev/preview 서버의 /api/save-data 미들웨어를 통해 프로젝트 data/ 폴더에
- *    CSV(시트 포맷) + JSON으로 저장 — data/<session_id>/<game_id>.csv 등
+ *    CSV(시트 포맷) + JSON으로 저장 — data/<닉네임_participantId>/<session_id>/<game_id>.csv 등.
+ *    참가자별로 폴더를 나눠서 같은 사람의 여러 세션을 한곳에서 찾아볼 수 있게 한다.
  * 2) Supabase: .env.local에 VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY가 설정되어
  *    있으면 attention_cat_trials / attention_cat_game_results / attention_cat_final_reports
  *    테이블에 insert (supabase_schema.sql 참고). 설정이 없으면 조용히 건너뛴다.
@@ -15,36 +26,16 @@ import { trialsToCsv } from './csv';
  * 어느 쪽이 실패해도 게임 진행을 막지 않는다 (전부 fire-and-forget + 콘솔 경고).
  */
 class DataExporter implements ReportSink {
-    private supabase: SupabaseClient | null = null;
-    private supabaseInitTried = false;
-
-    private getSupabase(): SupabaseClient | null {
-        if (!this.supabaseInitTried) {
-            this.supabaseInitTried = true;
-            const url = import.meta.env.VITE_SUPABASE_URL;
-            const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-            if (url && key) {
-                try {
-                    this.supabase = createClient(url, key);
-                    console.log('[DataExporter] Supabase 연결 설정됨');
-                } catch (err) {
-                    console.warn('[DataExporter] Supabase 클라이언트 생성 실패:', err);
-                }
-            } else {
-                console.log('[DataExporter] Supabase 미설정 — 로컬 저장만 사용 (.env.local에 VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY 설정 시 활성화)');
-            }
-        }
-        return this.supabase;
-    }
-
     /** 게임 1개 종료 시 호출 — 시행 로그 CSV + 결과 JSON을 로컬/DB에 저장 */
     async exportGameResult(result: GameResult): Promise<void> {
         const sessionId = result.log[0]?.sessionId ?? 'unknown_session';
+        const participantId = result.log[0]?.participantId ?? 'unknown';
+        const userDir = userFolder(result.nickname, participantId);
 
         await Promise.allSettled([
             this.saveLocal([
-                { path: `${sessionId}/${result.gameId}.csv`, content: trialsToCsv(result.log) },
-                { path: `${sessionId}/${result.gameId}_result.json`, content: JSON.stringify(this.gameResultJson(result), null, 2) },
+                { path: `${userDir}/${sessionId}/${result.gameId}.csv`, content: trialsToCsv(result.log) },
+                { path: `${userDir}/${sessionId}/${result.gameId}_result.json`, content: JSON.stringify(this.gameResultJson(result), null, 2) },
             ]),
             this.saveGameToSupabase(result),
         ]);
@@ -57,9 +48,10 @@ class DataExporter implements ReportSink {
             localStorage.setItem(`attention_cat_report_${report.session_id}`, JSON.stringify(report));
         } catch { /* 저장공간 부족 등 — 무시 */ }
 
+        const userDir = userFolder(report.nickname, report.participant_id);
         await Promise.allSettled([
             this.saveLocal([
-                { path: `${report.session_id}/final_report.json`, content: JSON.stringify(report, null, 2) },
+                { path: `${userDir}/${report.session_id}/final_report.json`, content: JSON.stringify(report, null, 2) },
             ]),
             this.saveFinalToSupabase(report),
         ]);
@@ -83,7 +75,7 @@ class DataExporter implements ReportSink {
 
     // ── Supabase 저장 ──────────────────────────────────────────────────────────
     private async saveGameToSupabase(result: GameResult): Promise<void> {
-        const sb = this.getSupabase();
+        const sb = getSupabaseClient();
         if (!sb) return;
         try {
             const { error: trialError } = await sb
@@ -103,7 +95,7 @@ class DataExporter implements ReportSink {
     }
 
     private async saveFinalToSupabase(report: FinalReport): Promise<void> {
-        const sb = this.getSupabase();
+        const sb = getSupabaseClient();
         if (!sb) return;
         try {
             const { error } = await sb.from('attention_cat_final_reports').upsert({
@@ -139,6 +131,7 @@ class DataExporter implements ReportSink {
             response_timestamp_ms: r.responseTimestampMs !== null ? Math.round(r.responseTimestampMs) : null,
             reaction_time_ms: r.reactionTimeMs !== null ? Math.round(r.reactionTimeMs) : null,
             tracking_lost: r.trackingLost,
+            input_mode: r.inputMode,
         };
     }
 
@@ -147,7 +140,9 @@ class DataExporter implements ReportSink {
         return {
             session_id: first?.sessionId ?? 'unknown_session',
             participant_id: first?.participantId ?? 'unknown',
+            nickname: result.nickname,
             game_id: result.gameId,
+            input_mode: result.inputMode,
             score: Math.round(result.score * 10) / 10,
             highest_level_reached: result.highestLevelReached,
             pre_score: Math.round(result.preScore * 10) / 10,

@@ -40,6 +40,16 @@ export class GestureClassifier {
     // 매 프레임 현재 위치 쪽으로 이만큼씩만(비율) 다가간다 — 수십 프레임에 걸쳐 서서히 적응
     private static readonly REST_TRACK_ALPHA = 0.03;
 
+    // ARMS_UP/HANDS_DOWN(양손 제스처) 판정용 — 각 손목이 "마지막으로 개별 조건을 만족한 시각".
+    // 사람은 양손을 완벽히 같은 프레임에 동시에 움직이지 못한다(한쪽이 항상 살짝 먼저/늦게 도착).
+    // 두 손목이 정확히 같은 프레임에 동시에 만족해야 한다고 요구하면 이 시차만으로도 판정이
+    // 계속 새므로, BIMANUAL_SYNC_MS 이내에 "각각" 조건을 만족한 적이 있으면 동시로 인정한다.
+    private lastLeftUpMs = -Infinity;
+    private lastRightUpMs = -Infinity;
+    private lastLeftDownMs = -Infinity;
+    private lastRightDownMs = -Infinity;
+    private static readonly BIMANUAL_SYNC_MS = 350;
+
     constructor(thresholds: GestureThresholds) {
         this.thresholds = thresholds;
     }
@@ -74,18 +84,27 @@ export class GestureClassifier {
 
         const { upMarginFromNose, raiseMarginFromNeutral, downMarginFromNeutral, cooldownMs } = this.thresholds;
 
+        // 개별 손목이 "지금" 조건을 만족하는지 먼저 계산 — 만족한 시각을 기록해두고, 두 손목이
+        // BIMANUAL_SYNC_MS 이내에 각자 만족했으면 "동시에 들었다/내렸다"로 인정한다.
+        const leftUpNow  = pose.leftWrist.y  < pose.nose.y - upMarginFromNose;
+        const rightUpNow = pose.rightWrist.y < pose.nose.y - upMarginFromNose;
+        if (leftUpNow)  this.lastLeftUpMs  = timestampMs;
+        if (rightUpNow) this.lastRightUpMs = timestampMs;
         const armsUp =
-            pose.leftWrist.y  < pose.nose.y - upMarginFromNose &&
-            pose.rightWrist.y < pose.nose.y - upMarginFromNose;
+            (timestampMs - this.lastLeftUpMs)  <= GestureClassifier.BIMANUAL_SYNC_MS &&
+            (timestampMs - this.lastRightUpMs) <= GestureClassifier.BIMANUAL_SYNC_MS;
 
         // 기준선(없으면 어깨로 폴백) 대비 상대 판정
         const leftRef  = this.restLeftY  ?? pose.leftShoulder?.y  ?? null;
         const rightRef = this.restRightY ?? pose.rightShoulder?.y ?? null;
 
+        const leftDownNow  = leftRef  !== null && pose.leftWrist.y  > leftRef  + downMarginFromNeutral;
+        const rightDownNow = rightRef !== null && pose.rightWrist.y > rightRef + downMarginFromNeutral;
+        if (leftDownNow)  this.lastLeftDownMs  = timestampMs;
+        if (rightDownNow) this.lastRightDownMs = timestampMs;
         const handsDown =
-            leftRef !== null && rightRef !== null &&
-            pose.leftWrist.y  > leftRef  + downMarginFromNeutral &&
-            pose.rightWrist.y > rightRef + downMarginFromNeutral;
+            (timestampMs - this.lastLeftDownMs)  <= GestureClassifier.BIMANUAL_SYNC_MS &&
+            (timestampMs - this.lastRightDownMs) <= GestureClassifier.BIMANUAL_SYNC_MS;
 
         const leftRaised  = leftRef  !== null && pose.leftWrist.y  < leftRef  - raiseMarginFromNeutral;
         const rightRaised = rightRef !== null && pose.rightWrist.y < rightRef - raiseMarginFromNeutral;

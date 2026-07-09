@@ -4,13 +4,13 @@ export const GAME_HEIGHT = 1080;
 export const SCENES = {
     BOOT: 'BootScene',
     PRELOAD: 'PreloadScene',
+    LOGIN: 'LoginScene',
     INTRO: 'IntroScene',
     GAME_SELECT: 'GameSelectScene',
     CAMERA_CHECK: 'CameraCheckScene',
     COGNITIVE_GAME: 'CognitiveGameScene',
     RESULT: 'ResultScene',
-    ENDING: 'EndingScene',
-    GAME_C_ENDING: 'GameCEndingScene',
+    SESSION_ENDING: 'SessionEndingScene',
     TRANSITION: 'TransitionScene',
     DEBUG_OVERLAY: 'DebugOverlayScene',
 } as const;

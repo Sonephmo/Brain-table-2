@@ -6,53 +6,74 @@ export type TendencyStrength = 'balanced' | 'weak' | 'clear';
 
 export interface TypePhrase {
     type_name: string;
-    summary: string;
-    mission: string;
+    body: string;
+    /** PreloadScene에 로드된 캐릭터 이미지 키 (report_type_a ~ report_type_g) */
+    imageKey: string;
 }
 
-/** 명세 14-1: 기능별 사용자 라벨 */
+/** 리포트 카드의 3개 점수 막대에 쓰이는 라벨 (Code.md 명칭 그대로) */
 export const DOMAIN_LABEL: Record<TaskType, string> = {
-    selective: '목표 포착',
-    inhibition: '브레이크',
-    interference: '방해 무시',
+    selective: '단순선택',
+    inhibition: '억제지속',
+    interference: '간섭선택',
 };
 
-/** 명세 14-2: 유형별 핵심 문구 */
+/** 유형별 캐릭터 이름 + 본문 — assets/report/report.md 기준 (2026-07 개편) */
 export const TYPE_PHRASES: Record<TypeCode, TypePhrase> = {
     S_I: {
-        type_name: '반응속도 미쳤냥',
-        summary: '목표나 단서를 빠르게 찾아내는 힘이 돋보였어요. 다만 함정 자극에서는 한 박자 멈추는 연습이 도움이 돼요.',
-        mission: '답이 보여도 3초 확인하기',
+        type_name: '말보다 손이 먼저 나가는 깡냥이',
+        imageKey: 'report_type_a',
+        body:
+            '타의 추종을 불허하는 재빠른 냥냥펀치로\n' +
+            '누구보다 빠르게 목표물을 타격하는 순발력을 가지고 있습니다.\n\n' +
+            '다만 명심하세요, 무심코 날린 냥냥펀치의 대상이 쥐인지 집사인지 항상 확인해보는 것이 중요합니다.',
     },
     S_F: {
-        type_name: '잘찾았냥',
-        summary: '목표 단서를 잘 찾아내는 편이에요. 다만 주변 정보가 많을수록 핵심을 계속 붙잡는 연습이 도움이 돼요.',
-        mission: '지금 찾아야 하는 정보 하나 먼저 정하기',
+        type_name: '내가있는곳이 곧 명당 액체냥이',
+        imageKey: 'report_type_b',
+        body:
+            '어디든지 명당으로 만들어 편히 쉴 수 있는 타고난 유연함의 소유자입니다.\n\n' +
+            '다만 명심하세요, 잘못된 장소를 선택하면 네모네모고양이가 될 수 있습니다.',
     },
     I_S: {
-        type_name: '꾹참았냥',
-        summary: '멈춰야 할 때 멈추는 힘이 돋보였어요. 다만 목표가 보였을 때 조금 더 빠르게 포착하는 연습이 도움이 돼요.',
-        mission: '쉬운 문제는 오래 붙잡지 않고 먼저 풀기',
+        type_name: '인내심 만랩 빨래냥이',
+        imageKey: 'report_type_c',
+        body:
+            '고양이 중에 보기 힘들다는 물냥이, 그 중에서도 인내심이 부처의 경지에 도달해야 가능한 빨래냥이입니다.\n' +
+            '뛰어난 참을성과 신중함으로 다른 사람들이 찾지 못하는 걸 찾아내고 쉽게 실수하지 않는 것이 특징입니다.\n\n' +
+            '다만 명심하세요, 눈에 비눗물이 들어갈 경우 쉬운 문제도 실수할 수 있습니다.',
     },
     I_F: {
-        type_name: '신중하냥',
-        summary: '신중하게 반응을 조절하는 힘이 돋보였어요. 다만 정보가 많아질수록 핵심과 부가정보를 나누어 보는 연습이 도움이 돼요.',
-        mission: '조건, 질문, 보기를 나눠서 보기',
+        type_name: '의심 만랩 식빵냥이',
+        imageKey: 'report_type_d',
+        body:
+            '당신은 신중한 판단으로 식빵 굽는 자리를 누구보다 잘 찾는 뛰어난 판단력의 소유자입니다.\n' +
+            '당신만의 식빵 명당은 다른 고양이들이 감히 찾을 수 없는 상위 1%의 명당입니다.\n\n' +
+            '다만 명심하세요, 다른 고양이가 명당을 침범했을 때 "식빵!"을 외치는 건 자제해주세요.',
     },
     F_S: {
-        type_name: '오히려좋냥',
-        summary: '방해 속에서도 중심 정보를 따라가는 힘이 돋보였어요. 다만 처음 목표 단서를 빠르게 찾는 연습이 도움이 돼요.',
-        mission: '질문이 요구하는 키워드 먼저 표시하기',
+        type_name: '아방가르드 힙냥이',
+        imageKey: 'report_type_e',
+        body:
+            '당신은 매우 뛰어난 카리스마의 소유자로 어떤 쥐든지 당신과 마주치면 얼어붙곤 합니다.\n' +
+            '특히 혼란 속에서도 집중력을 유지하는 당신만의 힙한 그루브를 가지고 있죠.\n\n' +
+            '다만 명심하세요, 때때로 강아지를 쥐로 착각해서 덤볐다가 큰코다칩니다.',
     },
     F_I: {
-        type_name: '한곳만보냥',
-        summary: '복잡한 상황에서도 핵심을 잡아내는 힘이 돋보였어요. 다만 함정 자극 앞에서는 한 박자 멈춰 확인하는 연습이 도움이 돼요.',
-        mission: '정답처럼 보이는 오답 한 번 의심하기',
+        type_name: '너만 바라보는 스윗냥이',
+        imageKey: 'report_type_f',
+        body:
+            '누구보다 달콤한 눈빛으로 집사를 바라봐주는 상위 1%의 스윗냥이.\n' +
+            '당신의 치명적인 눈빛은 때때로 복잡한 마음을 정리해주는 심쿵을 선사합니다.\n\n' +
+            '다만 명심하세요, 당신이 집사를 바라보는 이유가 단순히 집사 얼굴에 츄르가 묻어있어서 그런 건 아닌지?',
     },
     BALANCED: {
-        type_name: '육각형이다냥',
-        summary: '세 가지 주의기능이 비교적 고르게 나타났어요. 특정 기능 하나보다 전체 집중 리듬을 유지하는 전략이 도움이 돼요.',
-        mission: '공부 시간을 짧게 나누고 중간 점검하기',
+        type_name: '밸런스 만랩 잼바른냥이',
+        imageKey: 'report_type_g',
+        body:
+            '항상 발쪽으로 떨어지는 고양이, 항상 잼 바른 쪽으로 떨어지는 식빵..\n' +
+            '이 둘을 이어붙인 당신은 어느 하나 치우치지 않은 최고의 밸런스를 자랑합니다!\n\n' +
+            '다만 명심하세요, 복잡한 환경 속에서 혹여나 식빵이 떨어진다면 급격하게 밸런스가 무너질 수 있습니다.',
     },
 };
 
@@ -73,11 +94,11 @@ export interface ScoreProfile {
 export interface TypeResult {
     type_code: TypeCode;
     type_name: string;
+    image_key: string;
     strength_label: string;
     balanced_label: string;
     growth_label: string;
-    summary: string;
-    mission: string;
+    body: string;
 }
 
 /** 명세 18-4: 동점 처리 우선순위 (임시값) */
@@ -115,11 +136,11 @@ export function computeTypeResult(scores: Record<TaskType, number>): { profile: 
     const result: TypeResult = {
         type_code: typeCode,
         type_name: phrase.type_name,
+        image_key: phrase.imageKey,
         strength_label: DOMAIN_LABEL[maxD],
         balanced_label: DOMAIN_LABEL[midD],
         growth_label: DOMAIN_LABEL[minD],
-        summary: phrase.summary,
-        mission: phrase.mission,
+        body: phrase.body,
     };
     return { profile, result };
 }

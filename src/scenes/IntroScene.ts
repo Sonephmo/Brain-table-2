@@ -1,12 +1,20 @@
 import Phaser from 'phaser';
 import { SCENES, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { sessionStore } from '../game/SessionStore';
+import { musicService } from '../game/MusicService';
+import { gameRegistry } from '../config/gameRegistry';
 import { addCatShadow } from '../ui/CatShadow';
 import { HandCursor } from '../ui/HandCursor';
 import { cameraService } from '../input/CameraService';
 import { mediaPipeService } from '../input/MediaPipeService';
 import { handLandmarkerService } from '../input/HandLandmarkerService';
 import { gestureService } from '../input/GestureService';
+
+function formatLastPlayed(iso: string): string {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 // Figma "1_0 Main title" 스펙 기준 좌표 (assets/1_0 Main title/Code.md)
 const TITLE_X = 960;        // left 192 + 1536/2
@@ -23,7 +31,6 @@ export default class IntroScene extends Phaser.Scene {
     private startBtn!: Phaser.GameObjects.Image;
     private started = false;
     private handCursor!: HandCursor;
-    private music?: Phaser.Sound.BaseSound;
 
     constructor() {
         super(SCENES.INTRO);
@@ -61,18 +68,54 @@ export default class IntroScene extends Phaser.Scene {
 
         this.cameras.main.fadeIn(400, 0, 0, 0);
 
-        this.music = this.sound.add('music_opening');
-        this.music.play({ loop: true, volume: 0.5 });
+        // 게임선택 화면까지 끊기지 않고 이어지는 메인 테마 — 씬에 속박되지 않는 공용
+        // 서비스가 관리한다(재진입 시 이미 재생 중이면 재생하지 않음, 중복 방지)
+        musicService.playMainTheme(this);
 
         this.handCursor = new HandCursor(this);
-        this.events.once('shutdown', () => {
-            this.handCursor.destroy();
-            // destroy까지 해야 사운드 매니저에서 제거된다 — stop만 하면 "처음으로"로
-            // 인트로에 재진입할 때마다 인스턴스가 하나씩 쌓인다
-            this.music?.destroy();
-            this.music = undefined;
-        });
+        this.events.once('shutdown', () => this.handCursor.destroy());
         this.initCameraAsync();
+
+        this.buildUserPanel();
+    }
+
+    // ── 로그인 사용자 환영 UI (좌상단) + 로그아웃 (우상단) ────────────────────
+    private buildUserPanel(): void {
+        const nickname = sessionStore.getNickname();
+        if (!nickname) return; // 로그인 없이 씬에 바로 진입한 경우(디버그 등) — 표시하지 않음
+
+        this.add.text(48, 44, `${nickname}님 어서오세요`, {
+            fontSize: '32px', color: '#ffffff', fontStyle: 'bold',
+            stroke: '#00000090', strokeThickness: 5,
+        }).setOrigin(0, 0.5);
+
+        const { game, at } = sessionStore.getLastPlayed();
+        const lastPlayedLabel = at
+            ? `마지막 플레이: ${formatLastPlayed(at)}${game ? ` · ${gameRegistry[game].title}` : ''}`
+            : '첫 방문이시네요! 반가워요';
+        this.add.text(48, 84, lastPlayedLabel, {
+            fontSize: '22px', color: '#cbd5e1',
+            stroke: '#00000090', strokeThickness: 4,
+        }).setOrigin(0, 0.5);
+
+        const logoutBtn = this.add.text(GAME_WIDTH - 48, 60, '로그아웃', {
+            fontSize: '24px', color: '#e2e8f0', backgroundColor: '#00000066',
+            padding: { x: 16, y: 8 },
+        }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+        logoutBtn.on('pointerover', () => logoutBtn.setBackgroundColor('#00000099'));
+        logoutBtn.on('pointerout', () => logoutBtn.setBackgroundColor('#00000066'));
+        logoutBtn.on('pointerdown', () => this.logout());
+    }
+
+    private logout(): void {
+        if (this.started) return;
+        this.started = true; // 시작 버튼 등 다른 전환과 겹치지 않도록
+        this.cameras.main.fadeOut(300, 0, 0, 0);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+            musicService.stopMainTheme();
+            sessionStore.reset(); // 다음 참가자를 위해 로그인 정보까지 완전히 초기화
+            this.scene.start(SCENES.LOGIN);
+        });
     }
 
     update(_time: number, delta: number): void {

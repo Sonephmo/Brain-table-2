@@ -36,6 +36,13 @@ export type ResponseType =
     | 'multiple_response'
     | 'no_response_correct';
 
+/**
+ * 판정 모드 (인게임 1/2키로 전환):
+ * - gesture: 기존 로직 — GestureClassifier(쉬는자세 대비 상대 판정) + 발-판정선 교차 검사
+ * - zone: 튜토리얼 로직 — 화면 고정 구역(타원)에 손 커서가 들어오면 판정
+ */
+export type InputMode = 'gesture' | 'zone';
+
 export type TargetStatus = 'target' | 'non_target' | 'go' | 'no_go' | 'direction';
 
 export type Congruency = 'congruent' | 'incongruent' | 'none';
@@ -109,6 +116,11 @@ export interface TrialLogRow {
     reactionTimeMs: number | null;
     /** 명세 18-5: 이 시행의 반응 윈도우 동안 포즈가 절반 이상의 프레임에서 안 잡혔는가 */
     trackingLost: boolean;
+    /** 이 시행이 어떤 판정 모드에서 수집됐는가 — 모드별 RT 의미는 아래 참고
+     *  gesture: RT = 자극 onset → 제스처 문턱(기준선±margin) 통과 시각
+     *  zone:    RT = 자극 onset → 손 커서가 판정 구역에 "진입"한 시각
+     *           (한손 제스처의 모호성 해소 대기시간은 보정되어 RT에 포함되지 않음) */
+    inputMode: InputMode;
 }
 
 // ── 블록(구간) 통계 — 개발팀용 명세 7. 공통 지표 계산식 ──────────────────────

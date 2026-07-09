@@ -117,9 +117,11 @@ export default class CameraCheckScene extends Phaser.Scene {
     private onTutGesture?: (payload: GestureFiredPayload) => void;
     private tutGuideGraphics?: Phaser.GameObjects.Graphics; // face/base_pose 단계의 원 가이드 (상태에 따라 색 갱신)
 
-    // 게임A/B 목표/억제 연습 단계 — 0.5초 간격으로 순환 표시되는 아이템 카드
+    // 게임A/B 목표/억제 연습 단계 — 0.5초 간격으로 순환 표시되는 아이템.
+    // 실제 아트(assetKey 텍스처)가 로드돼 있으면 이미지를, 없으면 placeholder(색 도형+라벨)를 쓴다.
     private cycleItems: SimpleStimulusDef[] = [];
     private lastCycleIdx = -1;
+    private itemImage?: Phaser.GameObjects.Image;
     private itemShape?: Phaser.GameObjects.Ellipse;
     private itemLabel?: Phaser.GameObjects.Text;
 
@@ -169,8 +171,14 @@ export default class CameraCheckScene extends Phaser.Scene {
     // ══════════════════════════════════════════════════════════════════════
 
     private buildTutorial(): void {
-        // 배경(BG_tut) — 카메라가 아직 없거나 실패했을 때도 자연스럽게 보이도록 상시 배치
-        this.tutBg = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'g3_tut_bg')
+        // 배경 — 카메라가 아직 없거나 실패했을 때도 자연스럽게 보이도록 상시 배치.
+        // 게임A/B는 인게임과 같은 사전측정 배경을 써서 튜토리얼→본게임이 이어져 보이게 한다.
+        const INGAME_BG_BY_GAME: Partial<Record<TaskType, string>> = {
+            selective: 'g1_bg_01', inhibition: 'g2_bg_01',
+        };
+        const ingameBg = INGAME_BG_BY_GAME[this.gameId];
+        const bgKey = ingameBg && this.textures.exists(ingameBg) ? ingameBg : 'g3_tut_bg';
+        this.tutBg = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, bgKey)
             .setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
 
         // 라이브 카메라 프리뷰 (미러링) — Code.md의 'Camera layer'
@@ -241,6 +249,9 @@ export default class CameraCheckScene extends Phaser.Scene {
         this.tutAdvancing = false;
         this.cycleItems = [];
         this.lastCycleIdx = -1;
+        this.itemImage = undefined;
+        this.itemShape = undefined;
+        this.itemLabel = undefined;
         gestureService.reset();
 
         const step = this.tutSteps[idx];
@@ -312,7 +323,10 @@ export default class CameraCheckScene extends Phaser.Scene {
         const game = this.gameId as 'selective' | 'inhibition';
         const config = gameRegistry[this.gameId];
         const wantGoLike = step === 'target';
-        const items = config.levels[0].pool.items
+        // 최고 레벨 풀에서 가져와 게임에 등장하는 모든 아이템을 미리 보여준다
+        // (Figma A_1 tut 4: 비목표 장난감들을 골고루 순환 — 레벨0 풀엔 2종뿐이라 부족)
+        const fullPool = config.levels[config.levels.length - 1].pool.items;
+        const items = fullPool
             .filter((s): s is SimpleStimulusDef => s.kind === 'SIMPLE')
             .filter(s => (s.targetStatus === 'target' || s.targetStatus === 'go') === wantGoLike);
         this.cycleItems = items;
@@ -331,26 +345,42 @@ export default class CameraCheckScene extends Phaser.Scene {
         }
 
         const first = items[0];
-        this.pushStep(this.add.rectangle(MOUSE_BOX.cx, MOUSE_BOX.cy, 360, 360, 0xffffff, 0.92).setStrokeStyle(6, 0x333333));
-        this.itemShape = this.pushStep(
-            this.add.ellipse(MOUSE_BOX.cx, MOUSE_BOX.cy - 20, 220, 220, first?.placeholderColor ?? 0x888888),
-        );
-        this.itemLabel = this.pushStep(
-            this.add.text(MOUSE_BOX.cx, MOUSE_BOX.cy + 130, first?.label ?? '', {
-                fontFamily: TUT_FONT, fontSize: '28px', color: '#222222', fontStyle: 'bold',
-            }).setOrigin(0.5),
-        );
+        // 실제 아트가 전부 로드돼 있으면 아이템 이미지를 그대로 표시 (게임A: assets/Game A 에셋),
+        // 하나라도 없으면 기존 placeholder(흰 카드+색 도형+라벨)로 폴백
+        const hasArt = items.length > 0 && items.every(it => this.textures.exists(it.assetKey));
+        if (hasArt) {
+            this.itemImage = this.pushStep(
+                this.add.image(MOUSE_BOX.cx, MOUSE_BOX.cy, first.assetKey).setDisplaySize(MOUSE_BOX.w, MOUSE_BOX.h),
+            );
+            this.itemShape = undefined;
+            this.itemLabel = undefined;
+        } else {
+            this.itemImage = undefined;
+            this.pushStep(this.add.rectangle(MOUSE_BOX.cx, MOUSE_BOX.cy, 360, 360, 0xffffff, 0.92).setStrokeStyle(6, 0x333333));
+            this.itemShape = this.pushStep(
+                this.add.ellipse(MOUSE_BOX.cx, MOUSE_BOX.cy - 20, 220, 220, first?.placeholderColor ?? 0x888888),
+            );
+            this.itemLabel = this.pushStep(
+                this.add.text(MOUSE_BOX.cx, MOUSE_BOX.cy + 130, first?.label ?? '', {
+                    fontFamily: TUT_FONT, fontSize: '28px', color: '#222222', fontStyle: 'bold',
+                }).setOrigin(0.5),
+            );
+        }
     }
 
     /** target/withhold 단계에서 0.5초 간격으로 표시 아이템을 바꾼다 (기획: "한 0.5초 간격") */
     private updateItemCycle(): void {
-        if (this.cycleItems.length <= 1 || !this.itemShape || !this.itemLabel) return;
+        if (this.cycleItems.length <= 1) return;
         const idx = Math.floor(this.tutStepElapsedMs / ITEM_CYCLE_MS) % this.cycleItems.length;
         if (idx === this.lastCycleIdx) return;
         this.lastCycleIdx = idx;
         const it = this.cycleItems[idx];
-        this.itemShape.setFillStyle(it.placeholderColor ?? 0x888888);
-        this.itemLabel.setText(it.label);
+        if (this.itemImage) {
+            this.itemImage.setTexture(it.assetKey).setDisplaySize(MOUSE_BOX.w, MOUSE_BOX.h);
+        } else if (this.itemShape && this.itemLabel) {
+            this.itemShape.setFillStyle(it.placeholderColor ?? 0x888888);
+            this.itemLabel.setText(it.label);
+        }
     }
 
     /** face/base_pose 단계의 원 가이드를 실제 판정 상태에 맞춰 매 프레임 다시 그린다 (초록=충족) */

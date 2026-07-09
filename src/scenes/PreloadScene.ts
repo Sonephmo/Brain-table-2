@@ -47,31 +47,47 @@ export default class PreloadScene extends Phaser.Scene {
 
         // 게임별 자극/배경 아트가 준비되면 여기서 assetKey(g1_*, g2_*, g3_*)로 로드 —
         // 텍스처가 없으면 렌더러가 placeholder 도형으로 대체한다.
-        // 게임A(장난치기, selective) 자극 아이템
-        this.load.image('g1_feather_wand', 'assets/ui/g1_feather_wand.png');
-        this.load.image('g1_sponge_ball', 'assets/ui/g1_sponge_ball.png');
-        this.load.image('g1_spray_bottle', 'assets/ui/g1_spray_bottle.png');
-        this.load.image('g1_yarn_ball', 'assets/ui/g1_yarn_ball.png');
-        this.load.image('g1_cat_toothbrush', 'assets/ui/g1_cat_toothbrush.png');
-        this.load.image('g1_purple_duster', 'assets/ui/g1_purple_duster.png');
-        this.load.image('g1_blue_toothbrush', 'assets/ui/g1_blue_toothbrush.png');
-        // 게임B(햇살 명당 탐험, inhibition) 자극 아이템
-        this.load.image('g2_paper_wad', 'assets/ui/g2_paper_wad.png');
-        this.load.image('g2_old_box', 'assets/ui/g2_old_box.png');
-        this.load.image('g2_leaf_pile', 'assets/ui/g2_leaf_pile.png');
-        this.load.image('g2_paper_bag', 'assets/ui/g2_paper_bag.png');
-        this.load.image('g2_black_puddle', 'assets/ui/g2_black_puddle.png');
-        this.load.image('g2_mud_puddle', 'assets/ui/g2_mud_puddle.png');
-        // 게임A/B 배경
-        this.load.image('g1_bg_day', 'assets/ui/g1_bg_day.png');
-        this.load.image('g1_bg_wall', 'assets/ui/g1_bg_wall.png');
-        this.load.image('g1_bg_dark', 'assets/ui/g1_bg_dark.png');
-        this.load.image('g2_bg_clear', 'assets/ui/g2_bg_clear.png');
-        this.load.image('g2_bg_sunset', 'assets/ui/g2_bg_sunset.png');
-        this.load.image('g2_bg_night', 'assets/ui/g2_bg_night.png');
-        // 엔딩 일러스트
-        this.load.image('ending_selective', 'assets/ui/ending_selective.png');
-        this.load.image('ending_inhibition', 'assets/ui/ending_inhibition.png');
+        // ── 게임A(장난치기, selective) — assets/Game A/Code.md 스펙 (원본: assets/Game A/) ──
+        // 스테이지별 배경 4종 (level 0=사전/사후, 1~3=훈련)
+        this.load.image('g1_bg_01', 'assets/game_a/g1_bg_01.png');
+        this.load.image('g1_bg_02', 'assets/game_a/g1_bg_02.png');
+        this.load.image('g1_bg_03', 'assets/game_a/g1_bg_03.png');
+        this.load.image('g1_bg_04', 'assets/game_a/g1_bg_04.png');
+        // 장난감을 내미는 사람 캐릭터 (스테이지별 4종) + 손 오버레이 + 아이템 뒤 글로우
+        this.load.image('g1_human_01', 'assets/game_a/g1_human_01.png');
+        this.load.image('g1_human_02', 'assets/game_a/g1_human_02.png');
+        this.load.image('g1_human_03', 'assets/game_a/g1_human_03.png');
+        this.load.image('g1_human_04', 'assets/game_a/g1_human_04.png');
+        this.load.image('g1_hand_overlay', 'assets/game_a/g1_hand_overlay.png');
+        this.load.image('g1_effect_glow', 'assets/game_a/g1_effect_glow.png');
+        // 자극 아이템 7종 (assetKey = g1_<자극 id>)
+        this.load.image('g1_feather_wand', 'assets/game_a/g1_feather_wand.png');
+        this.load.image('g1_sponge_ball', 'assets/game_a/g1_sponge_ball.png');
+        this.load.image('g1_spray_bottle', 'assets/game_a/g1_spray_bottle.png');
+        this.load.image('g1_yarn_ball', 'assets/game_a/g1_yarn_ball.png');
+        this.load.image('g1_pink_ribbon', 'assets/game_a/g1_pink_ribbon.png');
+        this.load.image('g1_blue_toothbrush', 'assets/game_a/g1_blue_toothbrush.png');
+        this.load.image('g1_purple_duster', 'assets/game_a/g1_purple_duster.png');
+        // 엔딩 일러스트 (Code.md: Game A End BG)
+        this.load.image('g1_ending_bg', 'assets/game_a/g1_ending_bg.png');
+        // ── 게임B(햇살 명당 탐험, inhibition) — assets/Game B/Code.md 스펙 (원본: assets/Game B/) ──
+        // 스테이지별 배경 4종 (level 0=사전/사후, 1~3=훈련) — B_BG_03(124:7)만 Figma 원본에
+        // 없어 별도로 받았고, 나머지는 이전에 받아둔 파일을 Code.md 명명대로 재배치했다.
+        this.load.image('g2_bg_01', 'assets/game_b/g2_bg_01.png');
+        this.load.image('g2_bg_02', 'assets/game_b/g2_bg_02.png');
+        this.load.image('g2_bg_03', 'assets/game_b/g2_bg_03.png');
+        this.load.image('g2_bg_04', 'assets/game_b/g2_bg_04.png');
+        // 아이템 뒤 글로우 (effect_02 — 게임A와 동일 에셋, 전 스테이지 고정 위치)
+        this.load.image('g2_effect_glow', 'assets/game_b/g2_effect_glow.png');
+        // 자극 아이템 6종 (assetKey = g2_<자극 id>)
+        this.load.image('g2_paper_wad', 'assets/game_b/g2_paper_wad.png');
+        this.load.image('g2_old_box', 'assets/game_b/g2_old_box.png');
+        this.load.image('g2_leaf_pile', 'assets/game_b/g2_leaf_pile.png');
+        this.load.image('g2_paper_bag', 'assets/game_b/g2_paper_bag.png');
+        this.load.image('g2_black_puddle', 'assets/game_b/g2_black_puddle.png');
+        this.load.image('g2_mud_puddle', 'assets/game_b/g2_mud_puddle.png');
+        // 엔딩 일러스트 (Code.md: sun-end)
+        this.load.image('g2_ending_bg', 'assets/game_b/g2_ending_bg.png');
 
         // ── Game C(사냥하기) 튜토리얼 ───────────────────────────────────────
         this.load.image('g3_tut_bg', 'assets/ui/g3_tut_bg.png');
@@ -103,10 +119,27 @@ export default class PreloadScene extends Phaser.Scene {
         // 공용 배경 하나만 로드하고, FlankerRenderer가 레벨별 키가 없을 때 이걸로 대체한다.
         this.load.image('g3_bg', 'assets/ui/g3_bg.png');
 
+        // ── 최종 리포트 카드 (Code.md: Report Frame) — 유형별 캐릭터 이미지 ─────
+        this.load.image('report_type_a', 'assets/report/Type_A.png');
+        this.load.image('report_type_b', 'assets/report/Type_B.png');
+        this.load.image('report_type_c', 'assets/report/Type_C.png');
+        this.load.image('report_type_d', 'assets/report/Type_D.png');
+        this.load.image('report_type_e', 'assets/report/Type_E.png');
+        this.load.image('report_type_f', 'assets/report/Type_F.png');
+        this.load.image('report_type_g', 'assets/report/Type_G.png');
+
         // ── 음악/효과음 ─────────────────────────────────────────────────────
         this.load.audio('music_opening', 'assets/music/music_opening.mp3');
         this.load.audio('music_tutorial', 'assets/music/music_tutorial.mp3');
+        this.load.audio('music_ending', 'assets/music/music_ending.mp3'); // 게임 종료 시(SessionEndingScene)
+        // 게임별 인게임 배경음악 (CognitiveGameScene) — assets/music/Game A/B/C.mp3
+        this.load.audio('music_game_a', 'assets/music/music_game_a.mp3');
+        this.load.audio('music_game_b', 'assets/music/music_game_b.mp3');
+        this.load.audio('music_game_c', 'assets/music/music_game_c.mp3');
         this.load.audio('sfx_countdown', 'assets/music/sfx_countdown.mp3');
+        // 시행별 정답/오답 판정 효과음 (assets/good.mp3, assets/miss.mp3)
+        this.load.audio('sfx_good', 'assets/music/sfx_good.mp3');
+        this.load.audio('sfx_miss', 'assets/music/sfx_miss.mp3');
     }
 
     create(): void {
@@ -156,7 +189,7 @@ export default class PreloadScene extends Phaser.Scene {
      * 최대 3초까지만 기다리고 시작한다.
      */
     private startAfterFonts(): void {
-        const start = () => this.scene.start(SCENES.INTRO);
+        const start = () => this.scene.start(SCENES.LOGIN);
         try {
             const fontsReady = Promise.all([
                 document.fonts.load('32px NeoDunggeunmo'),
