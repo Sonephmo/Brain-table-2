@@ -127,6 +127,10 @@ export default class PreloadScene extends Phaser.Scene {
         this.load.image('report_type_e', 'assets/report/Type_E.png');
         this.load.image('report_type_f', 'assets/report/Type_F.png');
         this.load.image('report_type_g', 'assets/report/Type_G.png');
+        // 리포트 카드의 3개 영역(단순선택/억제지속/간섭선택) 미니 아이콘
+        this.load.image('report_cat_selective', 'assets/report/Cat_단순선택.png');
+        this.load.image('report_cat_inhibition', 'assets/report/Cat_억제지속.png');
+        this.load.image('report_cat_interference', 'assets/report/Cat_간섭선택.png');
 
         // ── 음악/효과음 ─────────────────────────────────────────────────────
         this.load.audio('music_opening', 'assets/music/music_opening.mp3');

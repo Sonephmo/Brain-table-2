@@ -96,18 +96,27 @@ export class SimpleStimulusRenderer extends BaseRenderer {
         // FlankerRenderer(게임3)와 동일하게: 정답류가 아니면(miss/anticipatory/multiple_response 포함)
         // 전부 오답 피드백으로 표시해 "이번 게 맞았는지"가 항상 분명하게 보이도록 한다.
         const good = row.responseType === 'correct' || row.responseType === 'no_response_correct';
+        const key = good ? 'effect_good' : 'effect_miss';
+        if (!this.scene.textures.exists(key)) return;
 
         // 피드백 위치를 자극 카드 좌표와 겹치지 않게 위로 띄운다.
         // TrialRunner가 같은 프레임에 피드백→다음 자극을 연달아 그리기 때문에, 같은 좌표면
-        // 방금 나온 새 자극 위에 피드백 링이 그대로 덮여버린다(FlankerRenderer는 이미 위치를 분리해둠).
+        // 방금 나온 새 자극 위에 피드백 이미지가 그대로 덮여버린다(FlankerRenderer는 이미 위치를 분리해둠).
         const pos = this.getStimulusPos();
-        const ring = this.scene.add.ellipse(
-            pos.x, pos.y - 300,
-            120, 120, good ? 0x4ade80 : 0xef4444, 0.55,
-        ).setDepth(LAYER_DEPTH.FEEDBACK_EFFECT);
+        // 게임 C(FlankerRenderer)와 동일한 이미지 피드백 + 페이드/스케일 애니메이션
+        const fx = this.scene.add.image(pos.x, pos.y - 300, key)
+            .setDisplaySize(627, 347).setAlpha(0).setScale(0.8).setDepth(LAYER_DEPTH.FEEDBACK_EFFECT);
         this.scene.tweens.add({
-            targets: ring, scale: 1.8, alpha: 0, duration: 280,
-            onComplete: () => ring.destroy(),
+            targets: fx, alpha: { from: 0, to: 1 }, scale: { from: 0.8, to: 1 },
+            duration: 100, ease: 'Back.easeOut',
+            onComplete: () => {
+                this.scene.time.delayedCall(100, () => {
+                    this.scene.tweens.add({
+                        targets: fx, alpha: 0, duration: 100,
+                        onComplete: () => fx.destroy(),
+                    });
+                });
+            },
         });
     }
 

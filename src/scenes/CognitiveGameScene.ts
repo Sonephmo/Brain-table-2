@@ -192,6 +192,12 @@ export default class CognitiveGameScene extends Phaser.Scene {
             if (!this.ended) this.scene.start(SCENES.GAME_SELECT);
         });
 
+        // 게임이 너무 길 때를 위한 스킵 단축키: 지금까지 쌓인 시행 로그만으로 즉시 채점하고
+        // 이 게임의 엔딩으로 넘어간다 (정식 종료와 완전히 동일한 채점/저장 경로 재사용)
+        this.input.keyboard?.on('keydown-FIVE', () => {
+            if (!this.ended) this.onSessionEnd();
+        });
+
         this.cameras.main.fadeIn(300, 0, 0, 0);
         this.sessionRunner.start();
     }
